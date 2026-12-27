@@ -8,11 +8,15 @@ FetchContent_MakeAvailable(googletest)
 
 include(GoogleTest)
 
-add_executable(core_tests version_test.cpp)
+add_executable(core_tests backoff_test.cpp log_test.cpp stream_stats_test.cpp version_test.cpp)
 target_link_libraries(core_tests PRIVATE liveguard_core liveguard_warnings GTest::gtest_main)
 gtest_discover_tests(core_tests)
 
+add_executable(ingest_tests ingest_test.cpp)
+target_link_libraries(ingest_tests PRIVATE liveguard_ingest liveguard_warnings GTest::gtest_main)
+gtest_discover_tests(ingest_tests PROPERTIES TIMEOUT 30)
+
 # Runs the real binary, which also proves the FFmpeg libraries load.
-add_test(NAME liveguard_smoke COMMAND liveguard)
+add_test(NAME liveguard_smoke COMMAND liveguard --version)
 set_tests_properties(liveguard_smoke PROPERTIES
   PASS_REGULAR_EXPRESSION "liveguard ${PROJECT_VERSION} \\(FFmpeg ")
