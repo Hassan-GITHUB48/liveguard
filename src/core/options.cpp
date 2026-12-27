@@ -48,6 +48,9 @@ Options parse_options(std::span<char* const> args) {
         const std::string_view value = args[++i];
         if (flag == "--config") {
             options.config_path = value;
+        } else if (flag == "--port") {
+            // Lower ports need root.
+            options.port = static_cast<std::uint16_t>(parse_number(flag, value, 1024, 65535));
         } else if (flag == "--workers") {
             options.workers = parse_number(flag, value, 1, 64);
         } else if (flag == "--queue-capacity") {

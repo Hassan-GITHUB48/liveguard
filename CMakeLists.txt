@@ -96,7 +96,8 @@ target_link_libraries(liveguard_app PUBLIC liveguard_core liveguard_detect
                                     PRIVATE liveguard_ingest liveguard_warnings)
 
 add_executable(liveguard src/main.cpp)
-target_link_libraries(liveguard PRIVATE liveguard_app liveguard_ingest liveguard_warnings)
+target_link_libraries(liveguard PRIVATE liveguard_app liveguard_ingest liveguard_server
+                                        liveguard_warnings)
 
 include(CTest)
 if(BUILD_TESTING)
