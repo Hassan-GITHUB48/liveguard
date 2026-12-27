@@ -18,15 +18,6 @@ void sleep_unless_stopped(const std::stop_token& stop, std::chrono::milliseconds
     wakeup.wait_for(lock, stop, duration, [] { return false; });
 }
 
-std::string to_line(const StreamReport& report) {
-    const auto ms = [](Clock::duration d) {
-        return std::chrono::duration<double, std::milli>(d).count();
-    };
-    return std::format("fps={:.1f} frames={} decode_ms p50={:.2f} p95={:.2f} max={:.2f}",
-                       report.fps, report.frames, ms(report.decode_p50), ms(report.decode_p95),
-                       ms(report.decode_max));
-}
-
 }  // namespace
 
 void run_ingest(const std::stop_token& stop, const IngestConfig& config,
@@ -39,11 +30,7 @@ void run_ingest(const std::stop_token& stop, const IngestConfig& config,
             // The URL is never logged, because camera URLs often contain a password.
             log_line("connected: " + stream.description());
 
-            StreamStats stats(config.report_interval);
             while (const auto frame = stream.next()) {
-                if (const auto report = stats.add(frame->received_at, frame->decoded_at)) {
-                    log_line(to_line(*report));
-                }
                 on_frame(*frame);
                 // Reset only after a usable frame, not on connect: a server can accept us and
                 // send nothing, or send a format that on_frame rejects.

@@ -6,6 +6,7 @@
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
+#include <libswscale/swscale.h>
 }
 
 namespace liveguard {
@@ -27,11 +28,15 @@ struct PacketDeleter {
 struct DictDeleter {
     void operator()(AVDictionary* p) const { av_dict_free(&p); }
 };
+struct ScalerDeleter {
+    void operator()(SwsContext* p) const { sws_freeContext(p); }
+};
 
 using FormatPtr = std::unique_ptr<AVFormatContext, FormatDeleter>;
 using CodecPtr = std::unique_ptr<AVCodecContext, CodecDeleter>;
 using FramePtr = std::unique_ptr<AVFrame, FrameDeleter>;
 using PacketPtr = std::unique_ptr<AVPacket, PacketDeleter>;
 using DictPtr = std::unique_ptr<AVDictionary, DictDeleter>;
+using ScalerPtr = std::unique_ptr<SwsContext, ScalerDeleter>;
 
 }  // namespace liveguard

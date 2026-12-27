@@ -6,6 +6,7 @@
 #include <chrono>
 #include <stop_token>
 #include <thread>
+#include <vector>
 
 #include "test_clip.hpp"
 
@@ -15,6 +16,7 @@ using namespace std::chrono_literals;
 using liveguard::FramePair;
 using liveguard::Options;
 using liveguard::OverflowPolicy;
+using liveguard::PipelineStats;
 using liveguard::testing::TestClip;
 
 class Pipeline : public testing::TestWithParam<OverflowPolicy> {};
@@ -54,5 +56,25 @@ INSTANTIATE_TEST_SUITE_P(Policies, Pipeline,
                          [](const auto& policy) {
                              return policy.param == OverflowPolicy::kBlock ? "Block" : "DropOldest";
                          });
+
+TEST(PipelineStatsReport, ComesFromTheRunningPipeline) {
+    const TestClip clip(100);
+    const Options options{.url = clip.url(), .queue_capacity = 4, .stats_interval = 1ms};
+    std::stop_source stop;
+    std::vector<PipelineStats> reports;  // Written on the ingest thread, which is this one.
+    liveguard::run_pipeline(
+        stop.get_token(), options, [] { return [](const FramePair&) {}; },
+        [&](const PipelineStats& stats) {
+            reports.push_back(stats);
+            if (reports.size() == 3) {
+                stop.request_stop();
+            }
+        });
+
+    ASSERT_GE(reports.size(), 3U);
+    EXPECT_GT(reports.back().stream.fps, 0.0);
+    EXPECT_EQ(reports.back().queue_capacity, 4U);
+    EXPECT_GE(reports.back().processed, reports.front().processed);
+}
 
 }  // namespace

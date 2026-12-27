@@ -8,7 +8,7 @@ FetchContent_MakeAvailable(googletest)
 include(GoogleTest)
 
 add_executable(core_tests backoff_test.cpp bounded_queue_test.cpp frame_pairer_test.cpp log_test.cpp
-                          options_test.cpp stream_stats_test.cpp version_test.cpp)
+                          options_test.cpp pipeline_stats_test.cpp stream_stats_test.cpp version_test.cpp)
 target_link_libraries(core_tests PRIVATE liveguard_core liveguard_warnings GTest::gtest_main)
 gtest_discover_tests(core_tests PROPERTIES TIMEOUT 60)
 
@@ -19,7 +19,13 @@ target_compile_definitions(detect_tests PRIVATE
   LIVEGUARD_EXAMPLE_CONFIG="${PROJECT_SOURCE_DIR}/config/parking-lot.json")
 gtest_discover_tests(detect_tests PROPERTIES TIMEOUT 60)
 
-add_executable(ingest_tests detection_test.cpp ingest_test.cpp luma_test.cpp pipeline_test.cpp)
+add_executable(server_tests messages_test.cpp web_server_test.cpp)
+target_link_libraries(server_tests PRIVATE liveguard_server liveguard_warnings
+                                           nlohmann_json::nlohmann_json GTest::gtest_main)
+gtest_discover_tests(server_tests PROPERTIES TIMEOUT 60)
+
+add_executable(ingest_tests detection_test.cpp ingest_test.cpp luma_test.cpp pipeline_test.cpp
+                            snapshot_thread_test.cpp)
 target_link_libraries(ingest_tests PRIVATE liveguard_app liveguard_ingest liveguard_warnings GTest::gtest_main)
 gtest_discover_tests(ingest_tests PROPERTIES TIMEOUT 30)
 

@@ -31,8 +31,11 @@ class EventTrackerTest : public testing::Test {
                 .magnitude = magnitude};
     }
 
-    std::vector<MotionEvent> events_;
-    EventTracker tracker_{config(), [this](const MotionEvent& e) { events_.push_back(e); }};
+    std::vector<MotionEvent> events_;   // Starts and ends.
+    std::vector<MotionEvent> updates_;  // Reports in between.
+    EventTracker tracker_{config(), [this](const MotionEvent& e) {
+                              (e.state == State::kOngoing ? updates_ : events_).push_back(e);
+                          }};
 };
 
 TEST_F(EventTrackerTest, ReportsTheStartAtOnceAndTheEndAfterTheWindow) {
@@ -62,6 +65,23 @@ TEST_F(EventTrackerTest, MergesMotionWithinTheWindow) {
     EXPECT_EQ(ended.last_motion, at(1800ms));
     EXPECT_EQ(ended.region, (Region{.x = 0, .y = 0, .width = 88, .height = 8}));
     EXPECT_EQ(ended.peak_magnitude, 0.4);
+}
+
+TEST_F(EventTrackerTest, ReportsWhereMotionIsNowButNotForEveryFrame) {
+    for (int i = 0; i <= 5; ++i) {  // An object moving right, 100 ms per frame.
+        tracker_.update(at(i * 100ms), {motion(0, i * 10)});
+    }
+    ASSERT_EQ(events_.size(), 1U);
+    EXPECT_EQ(events_[0].current_region, (Region{.x = 0, .y = 0, .width = 8, .height = 8}));
+    ASSERT_EQ(updates_.size(), 1U) << "at most one per 250 ms";
+    EXPECT_EQ(updates_[0].id, events_[0].id);
+    EXPECT_EQ(updates_[0].last_motion, at(300ms));
+    EXPECT_EQ(updates_[0].current_region, (Region{.x = 10, .y = 0, .width = 28, .height = 8}));
+    EXPECT_EQ(updates_[0].region, (Region{.x = 0, .y = 0, .width = 38, .height = 8}));
+
+    tracker_.update(at(600ms), {motion(0, 60)});
+    ASSERT_EQ(updates_.size(), 2U);
+    EXPECT_EQ(updates_[1].current_region, (Region{.x = 40, .y = 0, .width = 28, .height = 8}));
 }
 
 TEST_F(EventTrackerTest, MotionAfterTheWindowIsANewEvent) {

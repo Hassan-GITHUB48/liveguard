@@ -21,11 +21,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { preset: debug, cxx: g++ }
-          - { preset: release, cxx: g++ }
-          - { preset: asan, cxx: clang++ }
-          - { preset: tsan, cxx: clang++ }
+          - { preset: debug, cc: gcc, cxx: g++ }
+          - { preset: release, cc: gcc, cxx: g++ }
+          - { preset: asan, cc: clang, cxx: clang++ }
+          - { preset: tsan, cc: clang, cxx: clang++ }
     env:
+      # Both must come from the same vendor, or the C and C++ sanitizer runtimes do not match.
+      CC: ${{ matrix.cc }}
       CXX: ${{ matrix.cxx }}
     steps:
       - uses: actions/checkout@v7
@@ -50,6 +52,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
+      CC: clang
       CXX: clang++
     steps:
       - uses: actions/checkout@v7
