@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiveGuard</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: light-dark(#f6f6f5, #111111);
+    --card: light-dark(#ffffff, #191919);
+    --line: light-dark(#e4e4e2, #2e2e2e);
+    --text: light-dark(#191919, #efefef);
+    --muted: light-dark(#666666, #9c9c9c);
+    --alert: light-dark(#c62828, #ff7b72);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto; padding: 32px 16px; max-width: 880px;
+    background: var(--page); color: var(--text);
+    font: 15px/1.5 system-ui, sans-serif;
+  }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+  h1 { margin: 0; font-size: 22px; }
+  h2 { margin: 32px 0 8px; font-size: 16px; }
+  #status { color: var(--muted); }
+  dl {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px;
+    margin: 20px 0 0;
+  }
+  dl div, .events { background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+  dl div { padding: 12px 16px; }
+  dt { color: var(--muted); font-size: 13px; }
+  dd { margin: 0; font-size: 26px; font-weight: 600; }
+  .events { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 16px; text-align: left; white-space: nowrap; }
+  th { color: var(--muted); font-size: 13px; font-weight: 500; }
+  td { border-top: 1px solid var(--line); }
+  tr.open td:last-child { color: var(--alert); font-weight: 600; }
+  tr.open td:last-child::before { content: "● "; }
+  #empty { margin: 0; padding: 16px; border-top: 1px solid var(--line); color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>LiveGuard</h1>
+  <span id="status" role="status">Connecting</span>
+</header>
+
+<dl>
+  <div><dt>Frames per second</dt><dd id="fps">–</dd></div>
+  <div><dt>Decode time, p95</dt><dd id="decode">–</dd></div>
+  <div><dt>Queue</dt><dd id="queue">–</dd></div>
+  <div><dt>Frames processed</dt><dd id="processed">–</dd></div>
+  <div><dt>Frames dropped</dt><dd id="dropped">–</dd></div>
+</dl>
+
+<h2>Motion</h2>
+<div class="events">
+  <table>
+    <thead>
+      <tr><th>Zone</th><th>Started</th><th>Peak area changed</th><th>State</th></tr>
+    </thead>
+    <tbody id="events"></tbody>
+  </table>
+  <p id="empty">No motion since this page was opened.</p>
+</div>
+
+<script>
+const RETRY_MS = 1000;
+const OFFLINE_MS = 6000;  // Stats arrive every 2 s while the camera sends frames.
+const MAX_ROWS = 100;
+
+const byId = id => document.getElementById(id);
+const openRows = new Map();  // Event id -> table row, for events that have not ended.
+let offlineTimer;
+
+// textContent, never innerHTML: zone names come from a config file and are not trusted as HTML.
+const setText = (id, text) => { byId(id).textContent = text; };
+
+function showStats(stats) {
+  setText("fps", stats.fps.toFixed(1));
+  setText("decode", stats.decode_ms.p95.toFixed(2) + " ms");
+  setText("queue", stats.queue.depth + " / " + stats.queue.capacity);
+  setText("processed", stats.processed.toLocaleString());
+  setText("dropped", stats.dropped.toLocaleString());
+  setText("status", "Live");
+  clearTimeout(offlineTimer);
+  offlineTimer = setTimeout(() => setText("status", "No frames from the camera"), OFFLINE_MS);
+}
+
+function showEvent(event) {
+  let row = openRows.get(event.id);
+  if (!row) {
+    row = byId("events").insertRow(0);
+    for (let i = 0; i < 4; ++i) row.insertCell();
+    byId("empty").hidden = true;
+    if (byId("events").rows.length > MAX_ROWS) byId("events").deleteRow(-1);
+  }
+  const isOpen = event.state === "started";
+  const start = new Date(event.first_motion);
+  const seconds = (new Date(event.last_motion) - start) / 1000;
+  const values = [event.zone, start.toLocaleTimeString(),
+                  (event.peak_magnitude * 100).toFixed(1) + "%",
+                  isOpen ? "Motion now" : "Ended after " + seconds.toFixed(1) + " s"];
+  values.forEach((value, i) => { row.cells[i].textContent = value; });
+  row.classList.toggle("open", isOpen);
+  if (isOpen) openRows.set(event.id, row); else openRows.delete(event.id);
+}
+
+function connect() {
+  const socket = new WebSocket("ws://" + location.host + "/ws");
+  socket.onopen = () => setText("status", "Waiting for frames");
+  socket.onmessage = ({data}) => {
+    const message = JSON.parse(data);
+    if (message.type === "stats") showStats(message);
+    if (message.type === "event") showEvent(message);
+  };
+  socket.onclose = () => {
+    clearTimeout(offlineTimer);
+    setText("status", "Disconnected from LiveGuard, retrying");
+    // We may miss how these end. Those still open are sent again when we reconnect.
+    for (const row of openRows.values()) {
+      row.cells[3].textContent = "Connection lost";
+      row.classList.remove("open");
+    }
+    openRows.clear();
+    setTimeout(connect, RETRY_MS);
+  };
+}
+connect();
+</script>
+</body>
+</html>

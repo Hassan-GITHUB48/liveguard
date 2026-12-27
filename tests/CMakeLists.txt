@@ -19,7 +19,7 @@ target_compile_definitions(detect_tests PRIVATE
   LIVEGUARD_EXAMPLE_CONFIG="${PROJECT_SOURCE_DIR}/config/parking-lot.json")
 gtest_discover_tests(detect_tests PROPERTIES TIMEOUT 60)
 
-add_executable(server_tests messages_test.cpp)
+add_executable(server_tests messages_test.cpp web_server_test.cpp)
 target_link_libraries(server_tests PRIVATE liveguard_server liveguard_warnings
                                            nlohmann_json::nlohmann_json GTest::gtest_main)
 gtest_discover_tests(server_tests PROPERTIES TIMEOUT 60)
