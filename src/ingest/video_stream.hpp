@@ -23,6 +23,7 @@ struct DecodedFrame {
     const AVFrame* picture;         // Owned by the VideoStream; valid until its next call.
     Clock::time_point received_at;  // The compressed packet had fully arrived.
     Clock::time_point decoded_at;
+    bool starts_stream;  // First frame of this connection: unrelated to any earlier frame.
 };
 
 // One connection to a video source. Reconnecting means creating a new VideoStream.
@@ -73,6 +74,7 @@ class VideoStream {
     // packet to frame. 64 slots outlast H.264's maximum reordering of 16 frames.
     std::array<Clock::time_point, 64> arrival_times_{};
     std::size_t next_slot_ = 0;
+    bool first_frame_ = true;
 };
 
 }  // namespace liveguard

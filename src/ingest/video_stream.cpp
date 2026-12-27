@@ -90,6 +90,7 @@ std::optional<DecodedFrame> VideoStream::next() {
                 .picture = frame_.get(),
                 .received_at = *static_cast<const Clock::time_point*>(frame_->opaque),
                 .decoded_at = Clock::now(),
+                .starts_stream = std::exchange(first_frame_, false),
             };
         }
         // Corrupt data is normal when joining a live stream. Skip it and carry on.

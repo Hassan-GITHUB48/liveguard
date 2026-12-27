@@ -32,13 +32,15 @@ TEST(Options, DefaultsFavourLowLatency) {
 }
 
 TEST(Options, ReadsEveryFlagInAnyOrder) {
-    const auto options = parse({"--workers", "4", "--overflow", "block", "rtsp://cam",
-                                "--queue-capacity", "16", "--simulate-work-ms", "250"});
+    const auto options =
+        parse({"--workers", "4", "--overflow", "block", "rtsp://cam", "--queue-capacity", "16",
+               "--simulate-work-ms", "250", "--config", "zones.json"});
     EXPECT_EQ(options.url, "rtsp://cam");
     EXPECT_EQ(options.workers, 4U);
     EXPECT_EQ(options.queue_capacity, 16U);
     EXPECT_EQ(options.overflow, OverflowPolicy::kBlock);
     EXPECT_EQ(options.simulated_work, 250ms);
+    EXPECT_EQ(options.config_path, "zones.json");
 }
 
 TEST(Options, RejectsBadInput) {

@@ -33,7 +33,9 @@ TEST(CopyLuma, RemovesRowPadding) {
     }
 
     const auto frame = liveguard::copy_luma(
-        DecodedFrame{.picture = picture.get(), .received_at = {}, .decoded_at = {}}, 7);
+        DecodedFrame{
+            .picture = picture.get(), .received_at = {}, .decoded_at = {}, .starts_stream = true},
+        7);
 
     EXPECT_EQ(frame.sequence, 7U);
     EXPECT_EQ(frame.width, 50);
@@ -46,7 +48,8 @@ TEST(CopyLuma, RemovesRowPadding) {
 
 TEST(CopyLuma, RejectsFormatsWithoutALumaPlane) {
     const auto picture = make_picture(AV_PIX_FMT_RGB24, 8, 8);
-    const DecodedFrame decoded{.picture = picture.get(), .received_at = {}, .decoded_at = {}};
+    const DecodedFrame decoded{
+        .picture = picture.get(), .received_at = {}, .decoded_at = {}, .starts_stream = true};
     EXPECT_THROW(liveguard::copy_luma(decoded, 0), liveguard::StreamError);
 }
 

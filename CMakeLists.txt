@@ -39,13 +39,26 @@ add_library(liveguard_core STATIC src/core/options.cpp src/core/stream_stats.cpp
 target_include_directories(liveguard_core PUBLIC src ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(liveguard_core PUBLIC Threads::Threads PRIVATE liveguard_warnings)
 
+include(FetchContent)
+FetchContent_Declare(nlohmann_json
+  URL https://github.com/nlohmann/json/releases/download/v3.12.0/json.tar.xz
+  URL_HASH SHA256=42f6e95cad6ec532fd372391373363b62a14af6d771056dbfc86160e6dfff7aa
+  SYSTEM)
+FetchContent_MakeAvailable(nlohmann_json)
+
+# Detection: like core, free of FFmpeg and OpenCV.
+add_library(liveguard_detect STATIC src/detect/detection_config.cpp src/detect/event_tracker.cpp
+                                    src/detect/motion_detector.cpp)
+target_link_libraries(liveguard_detect PUBLIC liveguard_core
+                                       PRIVATE liveguard_warnings nlohmann_json::nlohmann_json)
+
 add_library(liveguard_ingest STATIC src/ingest/ingest_loop.cpp src/ingest/luma.cpp
                                     src/ingest/video_stream.cpp)
 target_link_libraries(liveguard_ingest PUBLIC liveguard_core liveguard_ffmpeg
                                        PRIVATE liveguard_warnings)
 
-add_library(liveguard_app STATIC src/app/pipeline.cpp)
-target_link_libraries(liveguard_app PUBLIC liveguard_core
+add_library(liveguard_app STATIC src/app/detection.cpp src/app/pipeline.cpp)
+target_link_libraries(liveguard_app PUBLIC liveguard_core liveguard_detect
                                     PRIVATE liveguard_ingest liveguard_warnings)
 
 add_executable(liveguard src/main.cpp)

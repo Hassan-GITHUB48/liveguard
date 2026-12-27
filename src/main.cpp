@@ -10,10 +10,12 @@
 #include <string_view>
 #include <thread>
 
-#include "app/pipeline.hpp"
+#include "app/detection.hpp"
 #include "core/log.hpp"
 #include "core/options.hpp"
 #include "core/version.hpp"
+#include "detect/detection_config.hpp"
+#include "detect/event_tracker.hpp"
 #include "ingest/ffmpeg_ptr.hpp"
 
 namespace {
@@ -25,6 +27,9 @@ int run(std::span<char*> args) {
         return EXIT_SUCCESS;
     }
     const auto options = liveguard::parse_options(args.subspan(1));
+    const auto config = options.config_path.empty()
+                            ? liveguard::DetectionConfig{}
+                            : liveguard::load_detection_config(options.config_path);
 
     // Block the signals before starting any thread, since threads inherit the mask. They then
     // arrive only at sigwait below, as ordinary code rather than in a signal handler.
@@ -35,10 +40,11 @@ int run(std::span<char*> args) {
     pthread_sigmask(SIG_BLOCK, &signals, nullptr);
 
     av_log_set_level(AV_LOG_FATAL);  // We report stream errors ourselves.
-    const std::jthread pipeline([&options](const std::stop_token& stop) {
-        const auto totals = liveguard::run_pipeline(stop, options, [&](const liveguard::Frame&) {
-            std::this_thread::sleep_for(options.simulated_work);  // Phase 3: detection.
-        });
+    const std::jthread pipeline([&](const std::stop_token& stop) {
+        const auto totals = liveguard::run_detection(
+            stop, options, config, [](const liveguard::MotionEvent& event) {
+                liveguard::log_line(liveguard::describe(event));
+            });
         liveguard::log_line(std::format("total queued={} processed={} dropped={}", totals.queued,
                                         totals.processed, totals.dropped));
     });

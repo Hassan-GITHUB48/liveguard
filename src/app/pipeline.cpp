@@ -3,6 +3,7 @@
 #include <atomic>
 #include <format>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "core/bounded_queue.hpp"
@@ -16,7 +17,7 @@ namespace {
 // Lets the workers exit even if ingest throws. Otherwise joining them would hang forever.
 class CloseOnExit {
   public:
-    explicit CloseOnExit(BoundedQueue<Frame>& queue) : queue_(queue) {}
+    explicit CloseOnExit(BoundedQueue<FramePair>& queue) : queue_(queue) {}
     CloseOnExit(const CloseOnExit&) = delete;
     CloseOnExit& operator=(const CloseOnExit&) = delete;
     CloseOnExit(CloseOnExit&&) = delete;
@@ -24,15 +25,15 @@ class CloseOnExit {
     ~CloseOnExit() { queue_.close(); }
 
   private:
-    BoundedQueue<Frame>& queue_;
+    BoundedQueue<FramePair>& queue_;
 };
 
 }  // namespace
 
 PipelineTotals run_pipeline(const std::stop_token& stop, const Options& options,
-                            const std::function<void(const Frame&)>& process) {
+                            const std::function<PairHandler()>& make_handler) {
     const IngestConfig ingest{.url = options.url};
-    BoundedQueue<Frame> queue(options.queue_capacity, options.overflow);
+    BoundedQueue<FramePair> queue(options.queue_capacity, options.overflow);
     std::atomic<std::uint64_t> processed = 0;
     std::uint64_t queued = 0;
 
@@ -43,9 +44,9 @@ PipelineTotals run_pipeline(const std::stop_token& stop, const Options& options,
     std::vector<std::jthread> workers;
     workers.reserve(options.workers);
     for (std::size_t i = 0; i < options.workers; ++i) {
-        workers.emplace_back([&] {
-            while (const auto frame = queue.pop()) {
-                process(*frame);
+        workers.emplace_back([&queue, &processed, handle = make_handler()] {
+            while (const auto pair = queue.pop()) {
+                handle(*pair);
                 ++processed;
             }
         });
@@ -53,9 +54,12 @@ PipelineTotals run_pipeline(const std::stop_token& stop, const Options& options,
 
     const CloseOnExit close_on_exit(queue);  // After workers, so it runs before they are joined.
 
+    FramePairer pairer;
+    std::uint64_t sequence = 0;
     auto next_report = Clock::now() + ingest.report_interval;
     run_ingest(stop, ingest, [&](const DecodedFrame& decoded) {
-        if (queue.push(copy_luma(decoded, queued))) {
+        auto pair = pairer.add(copy_luma(decoded, sequence++), decoded.starts_stream);
+        if (pair && queue.push(std::move(*pair))) {
             ++queued;
         }
         if (Clock::now() >= next_report) {

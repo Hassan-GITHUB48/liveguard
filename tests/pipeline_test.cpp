@@ -12,7 +12,7 @@
 namespace {
 
 using namespace std::chrono_literals;
-using liveguard::Frame;
+using liveguard::FramePair;
 using liveguard::Options;
 using liveguard::OverflowPolicy;
 using liveguard::testing::TestClip;
@@ -27,14 +27,18 @@ TEST_P(Pipeline, AccountsForEveryFrameUnderOverload) {
     std::stop_source stop;
     std::atomic<int> seen = 0;
 
-    const auto totals = liveguard::run_pipeline(stop.get_token(), options, [&](const Frame& frame) {
-        EXPECT_EQ(frame.luma.size(), 64U * 48U);
-        EXPECT_EQ(frame.luma.front(), frame.luma.back());  // Never a mix of two frames.
+    const auto handle = [&](const FramePair& pair) {
+        for (const auto& frame : {pair.previous, pair.current}) {
+            EXPECT_EQ(frame->luma.size(), 64U * 48U);
+            EXPECT_EQ(frame->luma.front(), frame->luma.back());  // Never a mix of two frames.
+        }
+        EXPECT_EQ(pair.current->sequence, pair.previous->sequence + 1);
         std::this_thread::sleep_for(5ms);
         if (++seen == 20) {
             stop.request_stop();
         }
-    });
+    };
+    const auto totals = liveguard::run_pipeline(stop.get_token(), options, [&] { return handle; });
 
     EXPECT_GE(totals.processed, 20U);
     EXPECT_EQ(totals.queued, totals.processed + totals.dropped);

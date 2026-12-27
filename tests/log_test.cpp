@@ -4,6 +4,7 @@
 
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <thread>
 
 namespace {
@@ -25,7 +26,9 @@ TEST(Log, LinesFromTwoThreadsStayWhole) {
     std::istringstream lines(captured.str());
     int count = 0;
     for (std::string line; std::getline(lines, line); ++count) {
-        EXPECT_TRUE(line == "aaaaaaaa" || line == "bbbbbbbb") << line;
+        ASSERT_EQ(line.size(), std::string_view("12:34:56.789 aaaaaaaa").size()) << line;
+        const auto text = line.substr(line.find(' ') + 1);
+        EXPECT_TRUE(text == "aaaaaaaa" || text == "bbbbbbbb") << line;
     }
     EXPECT_EQ(count, 1000);
 }

@@ -46,7 +46,9 @@ Options parse_options(std::span<char* const> args) {
             throw std::invalid_argument(std::string(flag) + " is unknown or needs a value");
         }
         const std::string_view value = args[++i];
-        if (flag == "--workers") {
+        if (flag == "--config") {
+            options.config_path = value;
+        } else if (flag == "--workers") {
             options.workers = parse_number(flag, value, 1, 64);
         } else if (flag == "--queue-capacity") {
             options.queue_capacity = parse_number(flag, value, 1, 1024);
