@@ -1,0 +1,3 @@
+InheritParentConfig: true
+# This check does not understand ASSERT_TRUE(optional), so it flags correct tests.
+Checks: '-bugprone-unchecked-optional-access'
