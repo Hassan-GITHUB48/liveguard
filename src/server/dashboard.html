@@ -99,7 +99,7 @@ function showEvent(event) {
     byId("empty").hidden = true;
     if (byId("events").rows.length > MAX_ROWS) byId("events").deleteRow(-1);
   }
-  const isOpen = event.state === "started";
+  const isOpen = event.state !== "ended";
   const start = new Date(event.first_motion);
   const seconds = (new Date(event.last_motion) - start) / 1000;
   const values = [event.zone, start.toLocaleTimeString(),

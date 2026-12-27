@@ -133,7 +133,7 @@ void WebServer::post(std::function<void(LoopState&)> task) {
 }
 
 void WebServer::publish(const MotionEvent& event) {
-    const bool is_open = event.state == MotionEvent::State::kStarted;
+    const bool is_open = event.state != MotionEvent::State::kEnded;
     post([id = event.id, is_open, message = to_json(event, ClockPair::now())](LoopState& state) {
         if (is_open) {
             state.open_events[id] = message;

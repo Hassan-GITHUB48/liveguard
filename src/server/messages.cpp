@@ -6,6 +6,22 @@
 namespace liveguard {
 namespace {
 
+const char* name(MotionEvent::State state) {
+    switch (state) {
+        case MotionEvent::State::kStarted:
+            return "started";
+        case MotionEvent::State::kOngoing:
+            return "ongoing";
+        case MotionEvent::State::kEnded:
+            break;
+    }
+    return "ended";
+}
+
+nlohmann::json to_object(const Region& region) {
+    return {{"x", region.x}, {"y", region.y}, {"width", region.width}, {"height", region.height}};
+}
+
 std::string to_utc(Clock::time_point time, const ClockPair& now) {
     const auto wall = now.wall + std::chrono::duration_cast<std::chrono::system_clock::duration>(
                                      time - now.steady);
@@ -15,17 +31,15 @@ std::string to_utc(Clock::time_point time, const ClockPair& now) {
 }  // namespace
 
 std::string to_json(const MotionEvent& event, const ClockPair& now) {
-    const Region& region = event.region;
-    return nlohmann::json{
-        {"type", "event"},
-        {"id", event.id},
-        {"state", event.state == MotionEvent::State::kStarted ? "started" : "ended"},
-        {"zone", event.zone},
-        {"first_motion", to_utc(event.first_motion, now)},
-        {"last_motion", to_utc(event.last_motion, now)},
-        {"region",
-         {{"x", region.x}, {"y", region.y}, {"width", region.width}, {"height", region.height}}},
-        {"peak_magnitude", event.peak_magnitude}}
+    return nlohmann::json{{"type", "event"},
+                          {"id", event.id},
+                          {"state", name(event.state)},
+                          {"zone", event.zone},
+                          {"first_motion", to_utc(event.first_motion, now)},
+                          {"last_motion", to_utc(event.last_motion, now)},
+                          {"region", to_object(event.region)},
+                          {"current_region", to_object(event.current_region)},
+                          {"peak_magnitude", event.peak_magnitude}}
         .dump();
 }
 

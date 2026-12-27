@@ -23,7 +23,7 @@ EventTracker::EventTracker(const DetectionConfig& config, Sink sink)
     : merge_window_(config.merge_window), sink_(std::move(sink)) {
     zones_.reserve(config.zones.size());
     for (const Zone& zone : config.zones) {
-        zones_.push_back({.name = zone.name, .open = std::nullopt});
+        zones_.push_back({.name = zone.name, .open = {}, .reported_at = {}, .unreported = {}});
     }
 }
 
@@ -48,7 +48,10 @@ void EventTracker::add_motion(Clock::time_point frame_time, const Motion& motion
                                 .first_motion = frame_time,
                                 .last_motion = frame_time,
                                 .region = motion.region,
+                                .current_region = motion.region,
                                 .peak_magnitude = motion.magnitude};
+        zone.reported_at = frame_time;
+        zone.unreported.reset();
         sink_(*zone.open);
         return;
     }
@@ -58,6 +61,14 @@ void EventTracker::add_motion(Clock::time_point frame_time, const Motion& motion
     event.last_motion = std::max(event.last_motion, frame_time);
     event.region = cover(event.region, motion.region);
     event.peak_magnitude = std::max(event.peak_magnitude, motion.magnitude);
+
+    zone.unreported = zone.unreported ? cover(*zone.unreported, motion.region) : motion.region;
+    if (frame_time >= zone.reported_at + kUpdateInterval) {
+        event.state = MotionEvent::State::kOngoing;
+        event.current_region = *std::exchange(zone.unreported, std::nullopt);
+        zone.reported_at = frame_time;
+        sink_(event);
+    }
 }
 
 void EventTracker::end(ZoneState& zone) {
@@ -80,8 +91,9 @@ std::string describe(const MotionEvent& event) {
     const Region& r = event.region;
     const auto where = std::format("region={},{} {}x{} peak={:.1f}%", r.x, r.y, r.width, r.height,
                                    event.peak_magnitude * 100);
-    if (event.state == MotionEvent::State::kStarted) {
-        return std::format("motion #{} started in {}: {}", event.id, event.zone, where);
+    if (event.state != MotionEvent::State::kEnded) {
+        const char* verb = event.state == MotionEvent::State::kStarted ? "started" : "ongoing";
+        return std::format("motion #{} {} in {}: {}", event.id, verb, event.zone, where);
     }
     const std::chrono::duration<double> length = event.last_motion - event.first_motion;
     return std::format("motion #{} ended in {}: lasted {:.1f}s {}", event.id, event.zone,

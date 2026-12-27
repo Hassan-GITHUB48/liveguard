@@ -51,7 +51,9 @@ int run(std::span<char*> args) {
         const auto totals = liveguard::run_detection(
             stop, options, config,
             [&server](const liveguard::MotionEvent& event) {
-                liveguard::log_line(liveguard::describe(event));
+                if (event.state != liveguard::MotionEvent::State::kOngoing) {
+                    liveguard::log_line(liveguard::describe(event));
+                }
                 server.publish(event);
             },
             [&server](const liveguard::PipelineStats& stats) {

@@ -21,13 +21,17 @@ TEST(Messages, EventTimesAreWallClockUtc) {
                       .first_motion = now.steady - 10s,  // Before midnight.
                       .last_motion = now.steady - 1500ms,
                       .region = {.x = 8, .y = 16, .width = 24, .height = 32},
+                      .current_region = {.x = 8, .y = 16, .width = 8, .height = 8},
                       .peak_magnitude = 0.125};
     EXPECT_EQ(json::parse(liveguard::to_json(event, now)), json::parse(R"({
         "type": "event", "id": 3, "state": "started", "zone": "gate \"A\" <b>",
         "first_motion": "2027-01-01T23:59:55.000Z", "last_motion": "2027-01-02T00:00:03.500Z",
-        "region": {"x": 8, "y": 16, "width": 24, "height": 32}, "peak_magnitude": 0.125
+        "region": {"x": 8, "y": 16, "width": 24, "height": 32},
+        "current_region": {"x": 8, "y": 16, "width": 8, "height": 8}, "peak_magnitude": 0.125
     })"));
 
+    event.state = MotionEvent::State::kOngoing;
+    EXPECT_EQ(json::parse(liveguard::to_json(event, now)).at("state"), "ongoing");
     event.state = MotionEvent::State::kEnded;
     EXPECT_EQ(json::parse(liveguard::to_json(event, now)).at("state"), "ended");
 }
