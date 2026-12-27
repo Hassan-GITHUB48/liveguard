@@ -5,8 +5,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 A real-time CCTV stream analyser in modern C++. Work in progress: so far it
-connects to an RTSP stream, decodes it, reports fps and decode time, and reconnects when the
-stream drops.
+connects to an RTSP stream, decodes it, and hands frames to worker threads through a bounded
+queue. It reconnects when the stream drops. The workers do not detect motion yet.
 
 ## Build
 
@@ -42,6 +42,21 @@ scripts/test-stream.sh start
 ./build/debug/liveguard rtsp://localhost:8554/cam1   # Ctrl-C to stop
 scripts/test-stream.sh stop
 ```
+
+When the workers cannot keep up, `--overflow` decides what happens:
+
+| Policy | When the queue is full | Trade-off |
+|---|---|---|
+| `drop-oldest` (default) | The oldest waiting frame is discarded | Stays close to live, loses frames |
+| `block` | The decoder waits for space | Loses no queued frames, falls behind live |
+
+To see it, slow the workers down on purpose:
+
+```sh
+./build/debug/liveguard rtsp://localhost:8554/cam1 --simulate-work-ms 500 --overflow block
+```
+
+Run `./build/debug/liveguard` with no arguments to list every option.
 
 Test clip: [person-bicycle-car-detection](https://github.com/intel-iot-devkit/sample-videos) by
 Intel IoT DevKit, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), re-encoded without audio.
