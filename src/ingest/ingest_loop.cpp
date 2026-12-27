@@ -41,12 +41,13 @@ void run_ingest(const std::stop_token& stop, const IngestConfig& config,
 
             StreamStats stats(config.report_interval);
             while (const auto frame = stream.next()) {
-                // Reset on a frame, not on connect: a server can accept us and send nothing.
-                backoff.reset();
                 if (const auto report = stats.add(frame->received_at, frame->decoded_at)) {
                     log_line(to_line(*report));
                 }
                 on_frame(*frame);
+                // Reset only after a usable frame, not on connect: a server can accept us and
+                // send nothing, or send a format that on_frame rejects.
+                backoff.reset();
             }
         } catch (const StreamError& error) {
             if (stop.stop_requested()) {

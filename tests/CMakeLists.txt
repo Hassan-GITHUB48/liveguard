@@ -8,12 +8,13 @@ FetchContent_MakeAvailable(googletest)
 
 include(GoogleTest)
 
-add_executable(core_tests backoff_test.cpp bounded_queue_test.cpp log_test.cpp stream_stats_test.cpp version_test.cpp)
+add_executable(core_tests backoff_test.cpp bounded_queue_test.cpp log_test.cpp options_test.cpp
+                          stream_stats_test.cpp version_test.cpp)
 target_link_libraries(core_tests PRIVATE liveguard_core liveguard_warnings GTest::gtest_main)
-gtest_discover_tests(core_tests)
+gtest_discover_tests(core_tests PROPERTIES TIMEOUT 60)
 
-add_executable(ingest_tests ingest_test.cpp)
-target_link_libraries(ingest_tests PRIVATE liveguard_ingest liveguard_warnings GTest::gtest_main)
+add_executable(ingest_tests ingest_test.cpp luma_test.cpp pipeline_test.cpp)
+target_link_libraries(ingest_tests PRIVATE liveguard_app liveguard_ingest liveguard_warnings GTest::gtest_main)
 gtest_discover_tests(ingest_tests PROPERTIES TIMEOUT 30)
 
 # Runs the real binary, which also proves the FFmpeg libraries load.
