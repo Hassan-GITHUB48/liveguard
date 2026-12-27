@@ -1,0 +1,27 @@
+# Build output
+build/
+.cache/
+compile_commands.json
+CMakeUserPresets.json
+
+# Media (test clips are downloaded by script, never committed)
+media/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.ts
+*.h264
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Session notes
+HANDOFF.md
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
