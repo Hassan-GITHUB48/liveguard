@@ -5,8 +5,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 A real-time CCTV stream analyser in modern C++. Work in progress: so far it
-connects to an RTSP stream, decodes it, and hands frames to worker threads through a bounded
-queue. It reconnects when the stream drops. The workers do not detect motion yet.
+connects to an RTSP stream, decodes it, and detects motion on worker threads fed by a bounded
+queue. It reconnects when the stream drops. Events go to the log; there is no web page yet.
 
 ## Build
 
@@ -39,9 +39,34 @@ The test stream needs Docker and the `ffmpeg` command. It loops a public clip, s
 
 ```sh
 scripts/test-stream.sh start
-./build/debug/liveguard rtsp://localhost:8554/cam1   # Ctrl-C to stop
+./build/debug/liveguard rtsp://localhost:8554/cam1 --config config/parking-lot.json   # Ctrl-C to stop
 scripts/test-stream.sh stop
 ```
+
+Motion is reported once when it starts and once when it ends:
+
+```text
+motion #1 started in driveway: region=592,200 48x96 peak=0.8%
+motion #1 ended in driveway: lasted 1.4s region=592,176 152x120 peak=0.9%
+```
+
+### Detection zones
+
+`--config` takes a JSON file, such as [config/parking-lot.json](config/parking-lot.json). Without
+one, the whole frame is a single zone.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `pixel_threshold` | How much a pixel's brightness (0 to 255) must change | 25 |
+| `merge_window_ms` | Motion this soon after the last motion in a zone joins the same event | 2000 |
+| `zones[].name` | Name shown in events | required |
+| `zones[].polygon` | Corners as `[x, y]` fractions of the frame, 0 to 1 | required |
+| `zones[].min_magnitude` | Fraction of the zone that must change | 0.002 |
+
+Detection compares consecutive frames, so it also reacts to camera shake and sudden lighting
+changes. The test clip shows both this and a false event each time it loops back to the start.
+
+### Overload
 
 When the workers cannot keep up, `--overflow` decides what happens:
 
