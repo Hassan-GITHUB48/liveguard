@@ -46,8 +46,8 @@ scripts/test-stream.sh stop
 Motion is reported once when it starts and once when it ends:
 
 ```text
-motion #1 started in driveway: region=592,200 48x96 peak=0.8%
-motion #1 ended in driveway: lasted 1.4s region=592,176 152x120 peak=0.9%
+11:08:32.311 motion #1 started in driveway: region=592,200 48x96 peak=0.8%
+11:08:35.787 motion #1 ended in driveway: lasted 1.4s region=592,176 152x120 peak=0.9%
 ```
 
 ### Detection zones
@@ -64,7 +64,8 @@ one, the whole frame is a single zone.
 | `zones[].min_magnitude` | Fraction of the zone that must change | 0.002 |
 
 Detection compares consecutive frames, so it also reacts to camera shake and sudden lighting
-changes. The test clip shows both this and a false event each time it loops back to the start.
+changes. On the test clip, expect a false event from a small camera shake, and more each time the
+clip jumps back to its start.
 
 ### Overload
 
