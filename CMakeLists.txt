@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# We use no C++20 modules, and the scan adds flags that clang-tidy cannot read.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 option(LIVEGUARD_WERROR "Treat compiler warnings as errors" ON)
 set(LIVEGUARD_SANITIZE "" CACHE STRING "Value for -fsanitize=, e.g. 'thread' or 'address,undefined'")
@@ -26,6 +28,10 @@ target_compile_options(liveguard_warnings INTERFACE
 find_package(Threads REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil libswscale)
+add_library(liveguard_ffmpeg INTERFACE)
+target_link_libraries(liveguard_ffmpeg INTERFACE PkgConfig::FFMPEG)
+# FFmpeg 6 (Ubuntu 24.04) refuses to compile as C++ without this; newer versions do not need it.
+target_compile_definitions(liveguard_ffmpeg INTERFACE __STDC_CONSTANT_MACROS)
 
 # Core: no FFmpeg or OpenCV, so tests under TSan run only instrumented code.
 configure_file(src/core/version.hpp.in generated/core/version.hpp @ONLY)
@@ -34,7 +40,7 @@ target_include_directories(liveguard_core INTERFACE src ${CMAKE_CURRENT_BINARY_D
 target_link_libraries(liveguard_core INTERFACE Threads::Threads)
 
 add_executable(liveguard src/main.cpp)
-target_link_libraries(liveguard PRIVATE liveguard_core liveguard_warnings PkgConfig::FFMPEG)
+target_link_libraries(liveguard PRIVATE liveguard_core liveguard_warnings liveguard_ffmpeg)
 
 include(CTest)
 if(BUILD_TESTING)
