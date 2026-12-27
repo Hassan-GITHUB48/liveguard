@@ -1,0 +1,42 @@
+cmake_minimum_required(VERSION 3.28)
+project(liveguard VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+option(LIVEGUARD_WERROR "Treat compiler warnings as errors" ON)
+set(LIVEGUARD_SANITIZE "" CACHE STRING "Value for -fsanitize=, e.g. 'thread' or 'address,undefined'")
+
+# Sanitizers must cover every object in the program, including GoogleTest,
+# so these flags are global rather than per target.
+if(LIVEGUARD_SANITIZE)
+  add_compile_options(-fsanitize=${LIVEGUARD_SANITIZE} -fno-omit-frame-pointer
+                      -fno-sanitize-recover=all)
+  add_link_options(-fsanitize=${LIVEGUARD_SANITIZE})
+endif()
+
+# Warnings apply to our targets only, not to third-party code.
+add_library(liveguard_warnings INTERFACE)
+target_compile_options(liveguard_warnings INTERFACE
+  -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wnon-virtual-dtor
+  $<$<BOOL:${LIVEGUARD_WERROR}>:-Werror>)
+
+find_package(Threads REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil libswscale)
+
+# Core: no FFmpeg or OpenCV, so tests under TSan run only instrumented code.
+configure_file(src/core/version.hpp.in generated/core/version.hpp @ONLY)
+add_library(liveguard_core INTERFACE)
+target_include_directories(liveguard_core INTERFACE src ${CMAKE_CURRENT_BINARY_DIR}/generated)
+target_link_libraries(liveguard_core INTERFACE Threads::Threads)
+
+add_executable(liveguard src/main.cpp)
+target_link_libraries(liveguard PRIVATE liveguard_core liveguard_warnings PkgConfig::FFMPEG)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_subdirectory(tests)
+endif()
