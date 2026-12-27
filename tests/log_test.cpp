@@ -37,19 +37,13 @@ TEST(Log, LinesFromTwoThreadsStayWhole) {
 }
 
 TEST(Log, TimesAreInTheLocalTimeZone) {
-    const char* original = std::getenv("TZ");
-    const std::string saved = original == nullptr ? "" : original;
-    setenv("TZ", "TEST-05:30", 1);  // POSIX counts west, so this is UTC+05:30.
+    // POSIX counts west, so this is UTC+05:30. Changing the environment is safe here because no
+    // other thread is running.
+    setenv("TZ", "TEST-05:30", 1);  // NOLINT(concurrency-mt-unsafe)
     tzset();
     const auto noon = std::chrono::sys_days{std::chrono::January / 2 / 2027} +
                       std::chrono::hours(12) + std::chrono::milliseconds(7);
     EXPECT_EQ(liveguard::local_time(noon), "17:30:00.007");
-    if (original == nullptr) {
-        unsetenv("TZ");
-    } else {
-        setenv("TZ", saved.c_str(), 1);
-    }
-    tzset();
 }
 
 }  // namespace

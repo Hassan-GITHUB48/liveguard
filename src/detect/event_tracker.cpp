@@ -62,13 +62,16 @@ void EventTracker::add_motion(Clock::time_point frame_time, const Motion& motion
     event.region = cover(event.region, motion.region);
     event.peak_magnitude = std::max(event.peak_magnitude, motion.magnitude);
 
-    zone.unreported = zone.unreported ? cover(*zone.unreported, motion.region) : motion.region;
-    if (frame_time >= zone.reported_at + kUpdateInterval) {
-        event.state = MotionEvent::State::kOngoing;
-        event.current_region = *std::exchange(zone.unreported, std::nullopt);
-        zone.reported_at = frame_time;
-        sink_(event);
+    const Region recent = zone.unreported ? cover(*zone.unreported, motion.region) : motion.region;
+    if (frame_time < zone.reported_at + kUpdateInterval) {
+        zone.unreported = recent;
+        return;
     }
+    event.state = MotionEvent::State::kOngoing;
+    event.current_region = recent;
+    zone.reported_at = frame_time;
+    zone.unreported.reset();
+    sink_(event);
 }
 
 void EventTracker::end(ZoneState& zone) {
