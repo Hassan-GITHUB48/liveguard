@@ -1,0 +1,15 @@
+{
+  "pixel_threshold": 25,
+  "merge_window_ms": 2000,
+  "zones": [
+    {
+      "name": "parking-bays",
+      "polygon": [[0.28, 0.0], [1.0, 0.0], [1.0, 0.4], [0.42, 0.4], [0.28, 0.28]]
+    },
+    {
+      "name": "driveway",
+      "polygon": [[0.0, 0.4], [1.0, 0.4], [1.0, 1.0], [0.0, 1.0]],
+      "min_magnitude": 0.002
+    }
+  ]
+}
