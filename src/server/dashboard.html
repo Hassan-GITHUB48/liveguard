@@ -33,6 +33,19 @@
   dl div { padding: 12px 16px; }
   dt { color: var(--muted); font-size: 13px; }
   dd { margin: 0; font-size: 26px; font-weight: 600; }
+  #preview {
+    position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--muted);
+  }
+  #preview p { margin: 0; padding: 16px; }
+  #preview img { display: block; width: 100%; }
+  #preview svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #preview.stale img { opacity: 0.4; }
+  /* On video, so the same in light and dark mode. */
+  .zone, .motion { vector-effect: non-scaling-stroke; }
+  .zone { fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .zone-name { fill: #ffffff; stroke: #000000; stroke-width: 0.25em; paint-order: stroke; }
+  .motion { fill: rgb(255 59 48 / 0.2); stroke: #ff3b30; stroke-width: 3; }
   .events { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   th, td { padding: 8px 16px; text-align: left; white-space: nowrap; }
@@ -57,6 +70,13 @@
   <div><dt>Frames dropped</dt><dd id="dropped">–</dd></div>
 </dl>
 
+<h2>Preview</h2>
+<div id="preview">
+  <p id="no-picture">Waiting for a picture. There is a new one about every second.</p>
+  <img id="picture" alt="Latest camera picture" hidden>
+  <svg id="overlay" aria-hidden="true"></svg>
+</div>
+
 <h2>Motion</h2>
 <div class="events">
   <table>
@@ -74,7 +94,10 @@ const OFFLINE_MS = 6000;  // Stats arrive every 2 s while the camera sends frame
 const MAX_ROWS = 100;
 
 const byId = id => document.getElementById(id);
-const openRows = new Map();  // Event id -> table row, for events that have not ended.
+const openRows = new Map();     // Event id -> table row, for events that have not ended.
+const openRegions = new Map();  // Event id -> where that motion is now, in camera pixels.
+let zones = [];
+let pictureSize;  // The size of the camera's frame. The JPEG after it may be smaller.
 let offlineTimer;
 
 // textContent, never innerHTML: zone names come from a config file and are not trusted as HTML.
@@ -88,7 +111,49 @@ function showStats(stats) {
   setText("dropped", stats.dropped.toLocaleString());
   setText("status", "Live");
   clearTimeout(offlineTimer);
-  offlineTimer = setTimeout(() => setText("status", "No frames from the camera"), OFFLINE_MS);
+  offlineTimer = setTimeout(() => {
+    setText("status", "No frames from the camera");
+    byId("preview").classList.add("stale");
+  }, OFFLINE_MS);
+}
+
+function addShape(tag, className, attributes) {
+  const shape = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  shape.setAttribute("class", className);
+  for (const [name, value] of Object.entries(attributes)) shape.setAttribute(name, value);
+  byId("overlay").append(shape);
+  return shape;
+}
+
+// Runs when a picture appears, not when an event arrives, so the outline matches the picture.
+function drawOverlay({width, height}) {
+  byId("overlay").replaceChildren();
+  byId("overlay").setAttribute("viewBox", `0 0 ${width} ${height}`);
+  const textSize = width / 50;
+  for (const {name, polygon} of zones) {
+    const corners = polygon.map(([x, y]) => [x * width, y * height]);
+    addShape("polygon", "zone", {points: corners.join(" ")});
+    const [x, y] = corners.reduce((a, b) => (b[0] + b[1] < a[0] + a[1] ? b : a));  // Top left.
+    addShape("text", "zone-name", {x: x + textSize / 2, y: y + textSize * 1.3,
+                                   "font-size": textSize}).textContent = name;
+  }
+  for (const {x, y, width, height} of openRegions.values()) {
+    addShape("rect", "motion", {x, y, width, height});
+  }
+}
+
+function showPicture(jpeg) {
+  const picture = byId("picture");
+  const size = pictureSize;
+  const url = URL.createObjectURL(new Blob([jpeg], {type: "image/jpeg"}));
+  picture.onload = () => {
+    URL.revokeObjectURL(url);
+    picture.hidden = false;
+    byId("no-picture").hidden = true;
+    byId("preview").classList.remove("stale");
+    drawOverlay(size);
+  };
+  picture.src = url;
 }
 
 function showEvent(event) {
@@ -107,26 +172,41 @@ function showEvent(event) {
                   isOpen ? "Motion now" : "Ended after " + seconds.toFixed(1) + " s"];
   values.forEach((value, i) => { row.cells[i].textContent = value; });
   row.classList.toggle("open", isOpen);
-  if (isOpen) openRows.set(event.id, row); else openRows.delete(event.id);
+  if (isOpen) {
+    openRows.set(event.id, row);
+    openRegions.set(event.id, event.current_region);
+  } else {
+    openRows.delete(event.id);
+    openRegions.delete(event.id);
+  }
 }
 
 function connect() {
   const socket = new WebSocket("ws://" + location.host + "/ws");
   socket.onopen = () => setText("status", "Waiting for frames");
+  socket.binaryType = "arraybuffer";
   socket.onmessage = ({data}) => {
+    if (data instanceof ArrayBuffer) {
+      showPicture(data);
+      return;
+    }
     const message = JSON.parse(data);
+    if (message.type === "zones") zones = message.zones;
+    if (message.type === "snapshot") pictureSize = message;
     if (message.type === "stats") showStats(message);
     if (message.type === "event") showEvent(message);
   };
   socket.onclose = () => {
     clearTimeout(offlineTimer);
     setText("status", "Disconnected from LiveGuard, retrying");
+    byId("preview").classList.add("stale");
     // We may miss how these end. Those still open are sent again when we reconnect.
     for (const row of openRows.values()) {
       row.cells[3].textContent = "Connection lost";
       row.classList.remove("open");
     }
     openRows.clear();
+    openRegions.clear();
     setTimeout(connect, RETRY_MS);
   };
 }

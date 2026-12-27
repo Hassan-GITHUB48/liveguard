@@ -31,7 +31,7 @@ class CloseOnExit {
 
 PipelineTotals run_pipeline(const std::stop_token& stop, const Options& options,
                             const std::function<PairHandler()>& make_handler,
-                            const StatsSink& on_stats) {
+                            const StatsSink& on_stats, const PictureSink& on_picture) {
     const IngestConfig ingest{.url = options.url};
     BoundedQueue<FramePair> queue(options.queue_capacity, options.overflow);
     std::atomic<std::uint64_t> processed = 0;
@@ -62,6 +62,7 @@ PipelineTotals run_pipeline(const std::stop_token& stop, const Options& options,
         if (pair && queue.push(std::move(*pair))) {
             ++queued;
         }
+        on_picture(*decoded.picture);
         if (decoded.starts_stream) {
             stream_stats.reset();
         }

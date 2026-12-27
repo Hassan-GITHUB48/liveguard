@@ -87,6 +87,7 @@ target_link_libraries(liveguard_server PUBLIC liveguard_core liveguard_detect
                                                nlohmann_json::nlohmann_json)
 
 add_library(liveguard_ingest STATIC src/ingest/ingest_loop.cpp src/ingest/luma.cpp
+                                    src/ingest/snapshot_thread.cpp
                                     src/ingest/video_stream.cpp)
 target_link_libraries(liveguard_ingest PUBLIC liveguard_core liveguard_ffmpeg
                                        PRIVATE liveguard_warnings)

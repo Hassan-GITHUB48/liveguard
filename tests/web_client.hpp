@@ -66,16 +66,18 @@ class WebClient {
     }
 
     struct Message {
-        int opcode;  // 1 is text, 8 is close.
+        int opcode;  // 1 is text, 2 is binary, 8 is close.
         std::string payload;
     };
     Message next_message() {
         const std::string header = read(2);
         std::size_t size = static_cast<unsigned char>(header[1]);
-        if (size == 126) {  // The real length follows in two bytes.
-            const std::string extended = read(2);
-            size = static_cast<std::size_t>(static_cast<unsigned char>(extended[0])) << 8U |
-                   static_cast<unsigned char>(extended[1]);
+        if (size >= 126) {  // The real length follows in 2 bytes, or in 8 after a 127.
+            const std::string extended = read(size == 126 ? 2 : 8);
+            size = 0;
+            for (const char byte : extended) {
+                size = size << 8U | static_cast<unsigned char>(byte);
+            }
         }
         return {.opcode = header[0] & 0x0F, .payload = read(size)};
     }

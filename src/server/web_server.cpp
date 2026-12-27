@@ -20,8 +20,9 @@ namespace {
 struct NoUserData {};
 using Socket = uWS::WebSocket<false, true, NoUserData>;
 
-constexpr unsigned kMaxUnsentBytes = 64 * 1024;  // Per client: over a hundred messages.
-constexpr int kGoingAway = 1001;                 // WebSocket close code for a server shutdown.
+// Per client. Enough for one snapshot, which is well below this, and hundreds of messages.
+constexpr unsigned kMaxUnsentBytes = 1024 * 1024;
+constexpr int kGoingAway = 1001;  // WebSocket close code for a server shutdown.
 
 // Browsers let any website open a WebSocket to localhost, so accept only pages served from this
 // machine. Programs that are not browsers send no Origin.
@@ -33,13 +34,19 @@ bool is_local(std::string_view origin) {
 }  // namespace
 
 struct WebServer::LoopState {
+    LoopState(std::string zones_message, std::atomic<bool>& viewers)
+        : zones(std::move(zones_message)), has_viewers(viewers) {}
+
     uWS::Loop* loop = uWS::Loop::get();  // Belongs to the thread that calls get().
     uWS::App app;
     std::unordered_set<Socket*> clients;
+    const std::string zones;
     std::map<std::uint64_t, std::string> open_events;  // By id, for pages opened mid-event.
+    std::atomic<bool>& has_viewers;
 
     void add_routes();
     void broadcast(std::string_view message);
+    void broadcast_snapshot(std::string_view header, std::string_view jpeg);
     void close();
 };
 
@@ -67,18 +74,33 @@ void WebServer::LoopState::add_routes() {
                    .open =
                        [this](Socket* client) {
                            clients.insert(client);
+                           has_viewers = true;
+                           client->send(zones, uWS::TEXT);
                            for (const auto& [id, message] : open_events) {
                                client->send(message, uWS::TEXT);
                            }
                        },
-                   .close = [this](Socket* client, int /*code*/,
-                                   std::string_view /*reason*/) { clients.erase(client); },
+                   .close =
+                       [this](Socket* client, int /*code*/, std::string_view /*reason*/) {
+                           clients.erase(client);
+                           has_viewers = !clients.empty();
+                       },
                });
 }
 
 void WebServer::LoopState::broadcast(std::string_view message) {
     for (Socket* client : clients) {
         client->send(message, uWS::TEXT);
+    }
+}
+
+void WebServer::LoopState::broadcast_snapshot(std::string_view header, std::string_view jpeg) {
+    for (Socket* client : clients) {
+        // An old picture is worthless, so do not queue pictures for a slow client.
+        if (client->getBufferedAmount() == 0) {
+            client->send(header, uWS::TEXT);
+            client->send(jpeg, uWS::BINARY);
+        }
     }
 }
 
@@ -90,11 +112,13 @@ void WebServer::LoopState::close() {
     app.close();  // With no sockets left, the loop's run() returns.
 }
 
-WebServer::WebServer(std::uint16_t port) {
+WebServer::WebServer(std::uint16_t port, const std::vector<Zone>& zones) {
     std::promise<std::uint16_t> listening;
     auto result = listening.get_future();
     thread_ = std::jthread(
-        [this, port, promise = std::move(listening)]() mutable { run(port, std::move(promise)); });
+        [this, port, message = to_json(zones), promise = std::move(listening)]() mutable {
+            run(port, std::move(message), std::move(promise));
+        });
     port_ = result.get();  // Rethrows if the server could not listen.
 }
 
@@ -103,8 +127,8 @@ WebServer::~WebServer() {
     last_post_done_.count_down();
 }
 
-void WebServer::run(std::uint16_t port, std::promise<std::uint16_t> listening) {
-    LoopState state;
+void WebServer::run(std::uint16_t port, std::string zones, std::promise<std::uint16_t> listening) {
+    LoopState state(std::move(zones), has_viewers_);
     state.add_routes();
 
     us_listen_socket_t* listener = nullptr;
@@ -146,6 +170,12 @@ void WebServer::publish(const MotionEvent& event) {
 
 void WebServer::publish(const PipelineStats& stats) {
     post([message = to_json(stats)](LoopState& state) { state.broadcast(message); });
+}
+
+void WebServer::publish(Snapshot snapshot) {
+    post([header = to_json(snapshot), jpeg = std::move(snapshot.jpeg)](LoopState& state) {
+        state.broadcast_snapshot(header, jpeg);
+    });
 }
 
 }  // namespace liveguard

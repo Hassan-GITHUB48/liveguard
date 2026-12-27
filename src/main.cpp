@@ -1,5 +1,6 @@
 #include <pthread.h>
 
+#include <chrono>
 #include <csignal>
 #include <cstdlib>
 #include <exception>
@@ -9,6 +10,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <thread>
+#include <utility>
 
 #include "app/detection.hpp"
 #include "core/log.hpp"
@@ -18,6 +20,7 @@
 #include "detect/detection_config.hpp"
 #include "detect/event_tracker.hpp"
 #include "ingest/ffmpeg_ptr.hpp"
+#include "ingest/snapshot_thread.hpp"
 #include "server/web_server.hpp"
 
 namespace {
@@ -42,9 +45,14 @@ int run(std::span<char*> args) {
     pthread_sigmask(SIG_BLOCK, &signals, nullptr);
 
     // Destroyed in reverse order: the pipeline joins its threads first, which reports the last
-    // events, and only then does the server send them and close its connections.
-    liveguard::WebServer server(options.port);
+    // events, then the snapshot thread stops, and only then does the server send what is left and
+    // close its connections.
+    liveguard::WebServer server(options.port, config.zones);
     liveguard::log_line(std::format("dashboard at http://127.0.0.1:{}", server.port()));
+
+    liveguard::SnapshotThread snapshots(
+        std::chrono::seconds(1),
+        [&server](liveguard::Snapshot snapshot) { server.publish(std::move(snapshot)); });
 
     av_log_set_level(AV_LOG_FATAL);  // We report stream errors ourselves.
     const std::jthread pipeline([&](const std::stop_token& stop) {
@@ -59,6 +67,11 @@ int run(std::span<char*> args) {
             [&server](const liveguard::PipelineStats& stats) {
                 liveguard::log_line(liveguard::describe(stats));
                 server.publish(stats);
+            },
+            [&server, &snapshots](const AVFrame& picture) {
+                if (server.has_viewers()) {
+                    snapshots.offer(picture);
+                }
             });
         liveguard::log_line(std::format("total queued={} processed={} dropped={}", totals.queued,
                                         totals.processed, totals.dropped));

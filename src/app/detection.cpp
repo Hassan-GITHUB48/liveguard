@@ -9,7 +9,7 @@ namespace liveguard {
 
 PipelineTotals run_detection(const std::stop_token& stop, const Options& options,
                              const DetectionConfig& config, EventTracker::Sink on_event,
-                             const StatsSink& on_stats) {
+                             const StatsSink& on_stats, const PictureSink& on_picture) {
     EventTracker tracker(config, std::move(on_event));
 
     // Each worker gets its own detector, so only the tracker is shared.
@@ -19,7 +19,7 @@ PipelineTotals run_detection(const std::stop_token& stop, const Options& options
             tracker.update(pair.current->received_at, detector.detect(pair));
         };
     };
-    const auto totals = run_pipeline(stop, options, make_handler, on_stats);
+    const auto totals = run_pipeline(stop, options, make_handler, on_stats, on_picture);
     tracker.flush();
     return totals;
 }

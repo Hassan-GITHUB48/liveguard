@@ -24,7 +24,8 @@ target_link_libraries(server_tests PRIVATE liveguard_server liveguard_warnings
                                            nlohmann_json::nlohmann_json GTest::gtest_main)
 gtest_discover_tests(server_tests PROPERTIES TIMEOUT 60)
 
-add_executable(ingest_tests detection_test.cpp ingest_test.cpp luma_test.cpp pipeline_test.cpp)
+add_executable(ingest_tests detection_test.cpp ingest_test.cpp luma_test.cpp pipeline_test.cpp
+                            snapshot_thread_test.cpp)
 target_link_libraries(ingest_tests PRIVATE liveguard_app liveguard_ingest liveguard_warnings GTest::gtest_main)
 gtest_discover_tests(ingest_tests PROPERTIES TIMEOUT 30)
 

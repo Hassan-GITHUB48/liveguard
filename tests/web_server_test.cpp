@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <stdexcept>
@@ -16,6 +17,7 @@ namespace {
 using liveguard::Clock;
 using liveguard::MotionEvent;
 using liveguard::PipelineStats;
+using liveguard::Snapshot;
 using liveguard::WebServer;
 using liveguard::testing::WebClient;
 using nlohmann::json;
@@ -29,6 +31,12 @@ MotionEvent event(std::uint64_t id, State state, std::string zone = "gate") {
             .last_motion = Clock::now(),
             .region = {},
             .peak_magnitude = 0.1};
+}
+
+// Becomes a WebSocket and takes the zones, which every client gets first.
+void join(WebClient& client) {
+    ASSERT_TRUE(client.upgrade().starts_with("HTTP/1.1 101"));
+    ASSERT_EQ(json::parse(client.next_message().payload).at("type"), "zones");
 }
 
 TEST(WebServer, ServesTheDashboard) {
@@ -46,8 +54,8 @@ TEST(WebServer, PushesEventsAndStatsToEveryClient) {
     WebServer server(0);
     WebClient a(server.port());
     WebClient b(server.port());
-    ASSERT_TRUE(a.upgrade().starts_with("HTTP/1.1 101"));
-    ASSERT_TRUE(b.upgrade().starts_with("HTTP/1.1 101"));
+    join(a);
+    join(b);
 
     server.publish(event(7, State::kStarted));
     server.publish(PipelineStats{.processed = 42});
@@ -66,7 +74,7 @@ TEST(WebServer, ANewClientFirstGetsTheEventsStillOpen) {
     server.publish(event(1, State::kEnded));
 
     WebClient client(server.port());
-    client.upgrade();
+    join(client);
     server.publish(event(3, State::kStarted));
     EXPECT_EQ(json::parse(client.next_message().payload).at("id"), 2);
     EXPECT_EQ(json::parse(client.next_message().payload).at("id"), 3);
@@ -95,7 +103,7 @@ TEST(WebServer, ReportsAPortInUse) {
 TEST(WebServer, ShutdownDeliversTheLastEventThenSaysGoodbye) {
     std::optional<WebServer> server(std::in_place, std::uint16_t{0});
     WebClient client(server->port());
-    client.upgrade();
+    join(client);
     server->publish(event(1, State::kEnded));
     server.reset();  // Joins, so this also shows that a connected client cannot block shutdown.
 
@@ -109,7 +117,7 @@ TEST(WebServer, ShutdownDeliversTheLastEventThenSaysGoodbye) {
 TEST(WebServer, DisconnectsAClientThatStopsReading) {
     WebServer server(0);
     WebClient slow(server.port(), 4096);
-    slow.upgrade();
+    join(slow);
     constexpr std::size_t kMessages = 3000;
     const std::string zone(10'000, 'z');  // 30 MB in total, more than any socket buffer.
     for (std::size_t i = 0; i < kMessages; ++i) {
@@ -117,11 +125,59 @@ TEST(WebServer, DisconnectsAClientThatStopsReading) {
     }
     // A second client shows that the server still works, and that it has sent all of the above.
     WebClient healthy(server.port());
-    healthy.upgrade();
+    join(healthy);
     server.publish(PipelineStats{.processed = 1});
     EXPECT_EQ(json::parse(healthy.next_message().payload).at("processed"), 1);
 
     EXPECT_LT(slow.drain(), kMessages * zone.size());
+}
+
+TEST(WebServer, SendsTheZonesAndThenSnapshots) {
+    WebServer server(0, {{.name = "gate", .polygon = {{0, 0}, {0.5, 0}, {0.5, 1}}}});
+    EXPECT_FALSE(server.has_viewers());
+    {
+        WebClient client(server.port());
+        client.upgrade();
+        EXPECT_EQ(json::parse(client.next_message().payload), json::parse(R"({
+            "type": "zones", "zones": [{"name": "gate", "polygon": [[0, 0], [0.5, 0], [0.5, 1]]}]
+        })"));
+        EXPECT_TRUE(server.has_viewers());
+
+        const std::string jpeg("\xFF\xD8\0\xFF\xD9", 5);
+        server.publish(Snapshot{.width = 1920, .height = 1080, .jpeg = jpeg});
+        EXPECT_EQ(json::parse(client.next_message().payload),
+                  json::parse(R"({"type": "snapshot", "width": 1920, "height": 1080})"));
+        const auto picture = client.next_message();
+        EXPECT_EQ(picture.opcode, 2);
+        EXPECT_EQ(picture.payload, jpeg);
+    }
+    for (int i = 0; i < 500 && server.has_viewers(); ++i) {  // The server notices soon after.
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    EXPECT_FALSE(server.has_viewers());
+}
+
+TEST(WebServer, ASlowClientMissesSnapshotsButNoEvents) {
+    WebServer server(0);
+    WebClient slow(server.port(), 4096);
+    join(slow);
+    constexpr int kSnapshots = 100;
+    const std::string jpeg(300'000, 'j');  // 30 MB in total, more than any socket buffer.
+    for (int i = 0; i < kSnapshots; ++i) {
+        server.publish(Snapshot{.width = 1, .height = 1, .jpeg = jpeg});
+    }
+    server.publish(event(1, State::kStarted));
+
+    int received = 0;
+    auto message = slow.next_message();
+    while (json::parse(message.payload).at("type") == "snapshot") {
+        ASSERT_EQ(slow.next_message().payload, jpeg);  // Whole, even though it was sent in parts.
+        ++received;
+        message = slow.next_message();
+    }
+    EXPECT_EQ(json::parse(message.payload).at("id"), 1);
+    EXPECT_GE(received, 1);
+    EXPECT_LT(received, kSnapshots);
 }
 
 TEST(WebServer, AcceptsMessagesFromManyThreads) {
@@ -129,7 +185,7 @@ TEST(WebServer, AcceptsMessagesFromManyThreads) {
     constexpr int kPerThread = 250;
     WebServer server(0);
     WebClient client(server.port());
-    client.upgrade();
+    join(client);
     {
         std::vector<std::jthread> workers;
         workers.reserve(kThreads);

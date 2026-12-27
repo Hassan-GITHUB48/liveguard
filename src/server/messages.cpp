@@ -2,6 +2,7 @@
 
 #include <format>
 #include <nlohmann/json.hpp>
+#include <utility>
 
 namespace liveguard {
 namespace {
@@ -58,6 +59,24 @@ std::string to_json(const PipelineStats& stats) {
         {"queue", {{"depth", stats.queue_depth}, {"capacity", stats.queue_capacity}}},
         {"processed", stats.processed},
         {"dropped", stats.dropped}}
+        .dump();
+}
+
+std::string to_json(const std::vector<Zone>& zones) {
+    auto list = nlohmann::json::array();
+    for (const Zone& zone : zones) {
+        auto polygon = nlohmann::json::array();
+        for (const Point& point : zone.polygon) {
+            polygon.push_back({point.x, point.y});
+        }
+        list.push_back({{"name", zone.name}, {"polygon", std::move(polygon)}});
+    }
+    return nlohmann::json{{"type", "zones"}, {"zones", std::move(list)}}.dump();
+}
+
+std::string to_json(const Snapshot& snapshot) {
+    return nlohmann::json{
+        {"type", "snapshot"}, {"width", snapshot.width}, {"height", snapshot.height}}
         .dump();
 }
 
