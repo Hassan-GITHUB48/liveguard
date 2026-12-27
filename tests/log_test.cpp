@@ -2,6 +2,9 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <cstdlib>
+#include <ctime>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -31,6 +34,22 @@ TEST(Log, LinesFromTwoThreadsStayWhole) {
         EXPECT_TRUE(text == "aaaaaaaa" || text == "bbbbbbbb") << line;
     }
     EXPECT_EQ(count, 1000);
+}
+
+TEST(Log, TimesAreInTheLocalTimeZone) {
+    const char* original = std::getenv("TZ");
+    const std::string saved = original == nullptr ? "" : original;
+    setenv("TZ", "TEST-05:30", 1);  // POSIX counts west, so this is UTC+05:30.
+    tzset();
+    const auto noon = std::chrono::sys_days{std::chrono::January / 2 / 2027} +
+                      std::chrono::hours(12) + std::chrono::milliseconds(7);
+    EXPECT_EQ(liveguard::local_time(noon), "17:30:00.007");
+    if (original == nullptr) {
+        unsetenv("TZ");
+    } else {
+        setenv("TZ", saved.c_str(), 1);
+    }
+    tzset();
 }
 
 }  // namespace
