@@ -1,0 +1,9 @@
+# A fake camera: MediaMTX serves media/test.mp4 in a loop at rtsp://localhost:8554/cam1
+services:
+  camera:
+    image: bluenviron/mediamtx:1.23.0-ffmpeg
+    ports:
+      - "127.0.0.1:8554:8554"
+    volumes:
+      - ./deploy/mediamtx.yml:/mediamtx.yml:ro
+      - ./media:/media:ro

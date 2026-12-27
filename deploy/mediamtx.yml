@@ -1,0 +1,16 @@
+# Only RTSP over TCP is needed, so everything else is off.
+rtspTransports: [tcp]
+rtmp: false
+hls: false
+webrtc: false
+srt: false
+moq: false
+
+paths:
+  cam1:
+    # -re sends at real-time speed. -c copy avoids re-encoding, which would use CPU while we
+    # benchmark on the same machine.
+    runOnInit: >-
+      ffmpeg -hide_banner -loglevel warning -re -stream_loop -1 -i /media/test.mp4
+      -c copy -f rtsp -rtsp_transport tcp rtsp://localhost:$RTSP_PORT/$MTX_PATH
+    runOnInitRestart: true
