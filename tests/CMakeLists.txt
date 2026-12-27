@@ -8,7 +8,7 @@ FetchContent_MakeAvailable(googletest)
 include(GoogleTest)
 
 add_executable(core_tests backoff_test.cpp bounded_queue_test.cpp frame_pairer_test.cpp log_test.cpp
-                          options_test.cpp stream_stats_test.cpp version_test.cpp)
+                          options_test.cpp pipeline_stats_test.cpp stream_stats_test.cpp version_test.cpp)
 target_link_libraries(core_tests PRIVATE liveguard_core liveguard_warnings GTest::gtest_main)
 gtest_discover_tests(core_tests PROPERTIES TIMEOUT 60)
 

@@ -6,6 +6,7 @@
 
 #include "core/frame.hpp"
 #include "core/options.hpp"
+#include "core/pipeline_stats.hpp"
 
 namespace liveguard {
 
@@ -17,11 +18,17 @@ struct PipelineTotals {
 };
 
 using PairHandler = std::function<void(const FramePair&)>;
+using StatsSink = std::function<void(const PipelineStats&)>;
 
 // Ingest on the calling thread -> bounded queue -> options.workers threads. `make_handler` is
 // called once per worker, so each can have its own state without locking. Returns when stop is
 // requested, after the workers have finished the pairs already queued and exited.
-PipelineTotals run_pipeline(const std::stop_token& stop, const Options& options,
-                            const std::function<PairHandler()>& make_handler);
+//
+// `on_stats` is called on the ingest thread once per options.stats_interval while frames arrive,
+// so silence means that the camera is offline. It must be quick, since it delays the next frame.
+PipelineTotals run_pipeline(
+    const std::stop_token& stop, const Options& options,
+    const std::function<PairHandler()>& make_handler,
+    const StatsSink& on_stats = [](const PipelineStats&) {});
 
 }  // namespace liveguard

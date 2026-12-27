@@ -35,7 +35,8 @@ target_compile_definitions(liveguard_ffmpeg INTERFACE __STDC_CONSTANT_MACROS)
 
 # Core: no FFmpeg or OpenCV, so tests under TSan run only instrumented code.
 configure_file(src/core/version.hpp.in generated/core/version.hpp @ONLY)
-add_library(liveguard_core STATIC src/core/options.cpp src/core/stream_stats.cpp)
+add_library(liveguard_core STATIC src/core/options.cpp src/core/pipeline_stats.cpp
+                                  src/core/stream_stats.cpp)
 target_include_directories(liveguard_core PUBLIC src ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(liveguard_core PUBLIC Threads::Threads PRIVATE liveguard_warnings)
 

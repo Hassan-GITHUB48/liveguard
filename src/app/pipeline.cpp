@@ -1,13 +1,12 @@
 #include "app/pipeline.hpp"
 
 #include <atomic>
-#include <format>
 #include <thread>
 #include <utility>
 #include <vector>
 
 #include "core/bounded_queue.hpp"
-#include "core/log.hpp"
+#include "core/stream_stats.hpp"
 #include "ingest/ingest_loop.hpp"
 #include "ingest/luma.hpp"
 
@@ -31,7 +30,8 @@ class CloseOnExit {
 }  // namespace
 
 PipelineTotals run_pipeline(const std::stop_token& stop, const Options& options,
-                            const std::function<PairHandler()>& make_handler) {
+                            const std::function<PairHandler()>& make_handler,
+                            const StatsSink& on_stats) {
     const IngestConfig ingest{.url = options.url};
     BoundedQueue<FramePair> queue(options.queue_capacity, options.overflow);
     std::atomic<std::uint64_t> processed = 0;
@@ -56,16 +56,21 @@ PipelineTotals run_pipeline(const std::stop_token& stop, const Options& options,
 
     FramePairer pairer;
     std::uint64_t sequence = 0;
-    auto next_report = Clock::now() + ingest.report_interval;
+    StreamStats stream_stats(options.stats_interval);
     run_ingest(stop, ingest, [&](const DecodedFrame& decoded) {
         auto pair = pairer.add(copy_luma(decoded, sequence++), decoded.starts_stream);
         if (pair && queue.push(std::move(*pair))) {
             ++queued;
         }
-        if (Clock::now() >= next_report) {
-            next_report = Clock::now() + ingest.report_interval;
-            log_line(std::format("queue={}/{} processed={} dropped={}", queue.size(),
-                                 options.queue_capacity, processed.load(), queue.dropped()));
+        if (decoded.starts_stream) {
+            stream_stats.reset();
+        }
+        if (const auto report = stream_stats.add(decoded.received_at, decoded.decoded_at)) {
+            on_stats({.stream = *report,
+                      .queue_depth = queue.size(),
+                      .queue_capacity = options.queue_capacity,
+                      .processed = processed,
+                      .dropped = queue.dropped()});
         }
     });
 

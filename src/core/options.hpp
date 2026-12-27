@@ -17,6 +17,7 @@ struct Options {
     std::string config_path{};  // Empty: detect motion anywhere in the frame.
     // Extra time per frame, to try out overload.
     std::chrono::milliseconds simulated_work{0};
+    std::chrono::milliseconds stats_interval{2000};  // Not a flag: only tests change it.
 };
 
 inline constexpr const char* kUsage =

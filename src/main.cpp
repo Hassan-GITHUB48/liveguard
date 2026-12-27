@@ -13,6 +13,7 @@
 #include "app/detection.hpp"
 #include "core/log.hpp"
 #include "core/options.hpp"
+#include "core/pipeline_stats.hpp"
 #include "core/version.hpp"
 #include "detect/detection_config.hpp"
 #include "detect/event_tracker.hpp"
@@ -42,8 +43,12 @@ int run(std::span<char*> args) {
     av_log_set_level(AV_LOG_FATAL);  // We report stream errors ourselves.
     const std::jthread pipeline([&](const std::stop_token& stop) {
         const auto totals = liveguard::run_detection(
-            stop, options, config, [](const liveguard::MotionEvent& event) {
+            stop, options, config,
+            [](const liveguard::MotionEvent& event) {
                 liveguard::log_line(liveguard::describe(event));
+            },
+            [](const liveguard::PipelineStats& stats) {
+                liveguard::log_line(liveguard::describe(stats));
             });
         liveguard::log_line(std::format("total queued={} processed={} dropped={}", totals.queued,
                                         totals.processed, totals.dropped));

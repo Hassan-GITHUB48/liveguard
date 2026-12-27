@@ -14,7 +14,6 @@ struct IngestConfig {
     std::chrono::milliseconds timeout{5000};
     std::chrono::milliseconds backoff_initial{250};
     std::chrono::milliseconds backoff_max{8000};
-    std::chrono::milliseconds report_interval{2000};
 };
 
 // Reads frames and passes each one to `on_frame`, reconnecting whenever the stream drops.
