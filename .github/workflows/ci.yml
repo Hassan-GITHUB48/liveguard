@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: ${{ matrix.preset }} (${{ matrix.cxx }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { preset: debug, cxx: g++ }
+          - { preset: release, cxx: g++ }
+          - { preset: asan, cxx: clang++ }
+          - { preset: tsan, cxx: clang++ }
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build pkg-config \
+            libavformat-dev libavcodec-dev libavutil-dev libswscale-dev
+      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --build --preset ${{ matrix.preset }}
+      - run: ctest --preset ${{ matrix.preset }}
+
+  clang-format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      # Same version as the dev machine: output differs between releases.
+      - run: git ls-files '*.cpp' '*.hpp' | xargs pipx run clang-format==23.1.8 --dry-run --Werror
+
+  clang-tidy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build pkg-config clang-tidy \
+            libavformat-dev libavcodec-dev libavutil-dev libswscale-dev
+      - run: cmake --preset debug
+      - run: git ls-files '*.cpp' | xargs clang-tidy -p build/debug --quiet

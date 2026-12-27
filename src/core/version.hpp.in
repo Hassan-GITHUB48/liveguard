@@ -1,0 +1,10 @@
+#pragma once
+
+#include <string_view>
+
+namespace liveguard {
+
+// Filled in by CMake from project(VERSION), so the number lives in one place.
+inline constexpr std::string_view kVersion = "@PROJECT_VERSION@";
+
+}  // namespace liveguard
