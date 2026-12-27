@@ -53,6 +53,11 @@ add_library(liveguard_detect STATIC src/detect/detection_config.cpp src/detect/e
 target_link_libraries(liveguard_detect PUBLIC liveguard_core
                                        PRIVATE liveguard_warnings nlohmann_json::nlohmann_json)
 
+# Server: also free of FFmpeg, so TSan can check the hand-over from the workers.
+add_library(liveguard_server STATIC src/server/messages.cpp)
+target_link_libraries(liveguard_server PUBLIC liveguard_core liveguard_detect
+                                       PRIVATE liveguard_warnings nlohmann_json::nlohmann_json)
+
 add_library(liveguard_ingest STATIC src/ingest/ingest_loop.cpp src/ingest/luma.cpp
                                     src/ingest/video_stream.cpp)
 target_link_libraries(liveguard_ingest PUBLIC liveguard_core liveguard_ffmpeg
