@@ -57,7 +57,7 @@ add_library(liveguard_ingest STATIC src/ingest/ingest_loop.cpp src/ingest/luma.c
 target_link_libraries(liveguard_ingest PUBLIC liveguard_core liveguard_ffmpeg
                                        PRIVATE liveguard_warnings)
 
-add_library(liveguard_app STATIC src/app/pipeline.cpp)
+add_library(liveguard_app STATIC src/app/detection.cpp src/app/pipeline.cpp)
 target_link_libraries(liveguard_app PUBLIC liveguard_core liveguard_detect
                                     PRIVATE liveguard_ingest liveguard_warnings)
 

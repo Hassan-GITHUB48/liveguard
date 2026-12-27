@@ -14,12 +14,14 @@ struct Options {
     std::size_t workers = 2;
     std::size_t queue_capacity = 8;
     OverflowPolicy overflow = OverflowPolicy::kDropOldest;
-    // Extra time per frame, to demonstrate overload before real detection exists.
+    std::string config_path{};  // Empty: detect motion anywhere in the frame.
+    // Extra time per frame, to try out overload.
     std::chrono::milliseconds simulated_work{0};
 };
 
 inline constexpr const char* kUsage =
     "usage: liveguard <rtsp-url> [options]\n"
+    "  --config FILE                  detection zones and thresholds (JSON)\n"
     "  --workers N                    worker threads (default 2)\n"
     "  --queue-capacity N             frames waiting for a worker (default 8)\n"
     "  --overflow drop-oldest|block   when the queue is full (default drop-oldest)\n"
