@@ -1,0 +1,12 @@
+Checks: >
+  -*,
+  bugprone-*,
+  concurrency-*,
+  performance-*,
+  modernize-*,
+  cppcoreguidelines-owning-memory,
+  cppcoreguidelines-no-malloc,
+  -bugprone-easily-swappable-parameters,
+  -modernize-use-trailing-return-type
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(src|tests)/.*\.hpp$'
