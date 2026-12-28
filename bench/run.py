@@ -90,8 +90,7 @@ def prepare():
 
 
 def machine():
-    specs = {"date": date.today().isoformat(), "commit": output("git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"),
-             "load average before": round(os.getloadavg()[0], 1),
+    specs = {"date": date.today().isoformat(), "load average before": round(os.getloadavg()[0], 1),
              "FFmpeg": output("ffmpeg", "-version").split()[2]}
     if sys.platform == "darwin":
         def sysctl(name):
@@ -126,7 +125,8 @@ def table(header, rows):
 def report(raw):
     text = ["# Benchmark results\n", "Written by `bench/run.py`; every number is the median of 3 runs. "
             "All runs are in [raw.json](raw.json).\n",
-            table(("Machine", ""), sorted(raw["machine"].items(), key=lambda item: item[0].lower()))]
+            table(("Machine", ""), sorted(raw["machine"].items(), key=lambda item: item[0].lower())),
+            "Measured at commit: " + ", ".join(f"{name} {commit}" for name, commit in raw["commits"].items()) + ".\n"]
     ms = lambda runs, *path: f"{median(runs, *path) / 1000:.1f}"
 
     if group := raw.get("latency"):
@@ -143,8 +143,10 @@ def report(raw):
                             ("open", "open", "alert published", "alert_published"),
                             ("open", "open", "alert at the page", "alert_at_page"))]),
                  f"Decoding is most of it: the median frame takes {ms(group['closed'], 'decode_p50_us')} ms to decode. "
-                 "At 25 fps the CPU is mostly idle and runs slowly to save power, so a frame takes longer here than "
-                 "at full speed. With a page open, the CPU figure includes the test client.\n"]
+                 "That is much slower than when decoding a file at full speed, probably because macOS runs a mostly idle "
+                 "program on slower clocks or cores (not verified). For the same reason these numbers drift by a few "
+                 "ms between sessions, so compare only numbers within one table. With a page open, the CPU figure "
+                 "includes the test client.\n"]
     if group := raw.get("overload"):
         text += ["## Overload\n",
                  "The same stream, with each of the 2 workers slowed to at least 120 ms per frame, so they can handle "
@@ -152,7 +154,7 @@ def report(raw):
                  table(("Policy", "Dropped", "Alert p50 ms", "Alert p99 ms", "Decoder behind the camera"),
                        [(policy, f"{100 * statistics.median(r['dropped'] / r['queued'] for r in runs):.0f}%",
                          ms(runs, "alert_published", "p50_us"), ms(runs, "alert_published", "p99_us"),
-                         f"{median(runs, 'behind_camera_ms') / 1000:.1f} s")
+                         f"{median(runs, 'behind_camera_ms'):,.0f} ms")
                         for policy, runs in group.items()]),
                  "Alert times still start when a frame is received. With `block`, frames also wait unread before "
                  "that, which is the last column. It keeps growing for as long as the overload lasts.\n"]
@@ -183,7 +185,10 @@ def report(raw):
                         row("Detection only, 4 workers, fps", "stage", "fps"),
                         row("Whole pipeline from a file, 2 workers, fps", "file", "fps"),
                         row("Live stream, alert p50 ms", "stream", "alert_published", "p50_us", scale=1e-3, digits=1),
-                        row("Live stream, CPU % of one core", "stream", "cpu_percent_of_one_core", digits=1)])]
+                        row("Live stream, CPU % of one core", "stream", "cpu_percent_of_one_core", digits=1)]),
+                 "The whole pipeline is no faster, because decoding on one thread limits it. The gain is spare "
+                 "worker time. The live-stream rows differ by less than the same setup drifts between sessions, "
+                 "so they are weak evidence.\n"]
     (RESULTS / "results.md").write_text("\n".join(text))
 
 
@@ -242,6 +247,7 @@ def main():
                     print(f"{name} {key}, round {round_number + 1}", flush=True)
                     runs[key].append(run())
             raw[name] = runs
+            raw.setdefault("commits", {})[name] = output("git", "-C", str(ROOT), "rev-parse", "--short", "HEAD")
             path.write_text(json.dumps(raw, indent=1) + "\n")
     report(raw)
 

@@ -85,6 +85,11 @@ class Page {
 class CameraClock {
   public:
     void add(const AVFrame& picture) {
+        if (picture.pts == AV_NOPTS_VALUE) {
+            ++untimed_;                  // Can happen at the start of a stream.
+            lost_ -= previous_ ? 1 : 0;  // It arrived, though the next gap will include it.
+            return;
+        }
         const std::chrono::duration<std::int64_t, std::ratio<1, 90'000>> camera_time(picture.pts);
         if (previous_ && camera_time <= *previous_) {
             throw std::runtime_error("the stream restarted, so this run is not valid");
@@ -102,12 +107,14 @@ class CameraClock {
     }
     [[nodiscard]] Clock::duration behind() const { return behind_; }
     [[nodiscard]] std::int64_t lost() const { return lost_; }
+    [[nodiscard]] int untimed() const { return untimed_; }
 
   private:
     std::optional<std::chrono::duration<std::int64_t, std::ratio<1, 90'000>>> previous_;
     Clock::duration smallest_offset_ = Clock::duration::max();
     Clock::duration behind_{};
     std::int64_t lost_ = 0;
+    int untimed_ = 0;
 };
 
 // CPU time used by all threads of this process so far.
@@ -191,6 +198,7 @@ nlohmann::json run_stream(const Args& args) {
             {"queued", totals.queued},
             {"dropped", totals.dropped},
             {"lost_before_decoder", camera.lost()},
+            {"frames_without_timestamp", camera.untimed()},
             {"behind_camera_ms", to_us(camera.behind()) / 1000}};
 }
 
