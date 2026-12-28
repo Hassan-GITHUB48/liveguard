@@ -29,6 +29,12 @@ add_executable(ingest_tests detection_test.cpp ingest_test.cpp luma_test.cpp pip
 target_link_libraries(ingest_tests PRIVATE liveguard_app liveguard_ingest liveguard_warnings GTest::gtest_main)
 gtest_discover_tests(ingest_tests PROPERTIES TIMEOUT 30)
 
+# Not a measurement: only checks that the benchmark still works.
+add_test(NAME liveguard_bench_smoke
+         COMMAND liveguard_bench stage --workers 2 --frames 20 --time-lock 1)
+set_tests_properties(liveguard_bench_smoke PROPERTIES
+  TIMEOUT 60 PASS_REGULAR_EXPRESSION "lock_wait_us_per_frame")
+
 # Runs the real binary, which also proves the FFmpeg libraries load.
 add_test(NAME liveguard_smoke COMMAND liveguard --version)
 set_tests_properties(liveguard_smoke PROPERTIES
