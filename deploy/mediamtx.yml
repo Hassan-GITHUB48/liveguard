@@ -14,3 +14,9 @@ paths:
       ffmpeg -hide_banner -loglevel warning -re -stream_loop -1 -i /media/test.mp4
       -c copy -f rtsp -rtsp_transport tcp rtsp://localhost:$RTSP_PORT/$MTX_PATH
     runOnInitRestart: true
+  # For bench/run.py. Starts when the benchmark connects.
+  bench:
+    runOnDemand: >-
+      ffmpeg -hide_banner -loglevel warning -re -stream_loop -1 -i /media/bench.mp4
+      -c copy -f rtsp -rtsp_transport tcp rtsp://localhost:$RTSP_PORT/$MTX_PATH
+    runOnDemandRestart: true

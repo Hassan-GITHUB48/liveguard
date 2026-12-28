@@ -2,16 +2,9 @@
 
 #include <algorithm>
 
+#include "core/percentile.hpp"
+
 namespace liveguard {
-namespace {
-
-// Nearest-rank percentile: the smallest sample with at least `percent`% of samples at or below it.
-Clock::duration percentile(const std::vector<Clock::duration>& sorted, std::size_t percent) {
-    const std::size_t rank = (sorted.size() * percent + 99) / 100;
-    return sorted.at(std::max<std::size_t>(rank, 1) - 1);
-}
-
-}  // namespace
 
 std::optional<StreamReport> StreamStats::add(Clock::time_point received_at,
                                              Clock::time_point decoded_at) {

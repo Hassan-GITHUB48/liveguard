@@ -6,6 +6,7 @@
 #include <mutex>
 #include <optional>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -17,8 +18,9 @@ enum class OverflowPolicy : std::uint8_t {
     kBlock,       // Wait for space: nothing is lost here, but the producer falls behind.
 };
 
-// Fixed-capacity FIFO ring buffer, safe for any number of producers and consumers.
-template <typename T>
+// Fixed-capacity FIFO ring buffer, safe for any number of producers and consumers. `Mutex` can be
+// replaced so that the benchmarks can time the lock.
+template <typename T, typename Mutex = std::mutex>
 class BoundedQueue {
   public:
     BoundedQueue(std::size_t capacity, OverflowPolicy policy) : slots_(capacity), policy_(policy) {
@@ -90,9 +92,13 @@ class BoundedQueue {
     }
 
   private:
-    mutable std::mutex mutex_;  // Guards everything below except policy_, which never changes.
-    std::condition_variable not_empty_;
-    std::condition_variable not_full_;
+    // The plain condition_variable is faster, but works only with std::mutex.
+    using Condition = std::conditional_t<std::is_same_v<Mutex, std::mutex>, std::condition_variable,
+                                         std::condition_variable_any>;
+
+    mutable Mutex mutex_;  // Guards everything below except policy_, which never changes.
+    Condition not_empty_;
+    Condition not_full_;
     std::vector<T> slots_;
     std::size_t head_ = 0;  // Index of the oldest item.
     std::size_t size_ = 0;
