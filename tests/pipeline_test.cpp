@@ -59,7 +59,9 @@ INSTANTIATE_TEST_SUITE_P(Policies, Pipeline,
 
 TEST(PipelineStatsReport, ComesFromTheRunningPipeline) {
     const TestClip clip(100);
-    const Options options{.url = clip.url(), .queue_capacity = 4, .stats_interval = 1ms};
+    // Shorter than any frame takes, so every frame after the first completes an interval. The whole
+    // clip decodes in about 1 ms, and the stats start again when it is reopened.
+    const Options options{.url = clip.url(), .queue_capacity = 4, .stats_interval = 0ms};
     std::stop_source stop;
     std::vector<PipelineStats> reports;  // Written on the ingest thread, which is this one.
     liveguard::run_pipeline(
