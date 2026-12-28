@@ -100,6 +100,8 @@ add_executable(liveguard src/main.cpp)
 target_link_libraries(liveguard PRIVATE liveguard_app liveguard_ingest liveguard_server
                                         liveguard_warnings)
 
+add_subdirectory(bench)
+
 include(CTest)
 if(BUILD_TESTING)
   add_subdirectory(tests)
