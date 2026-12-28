@@ -11,7 +11,16 @@ zones you define, and shows alerts on a web page as they happen.**
 
 ## Problem
 
-TODO
+My first project, the CCTV Incident Summariser, reviews recorded footage after the
+fact: upload a clip, get an incident report. That's useful the next morning, but it
+can't tell anyone something is happening *now*.
+
+LiveGuard is the live half. It watches a camera stream as it arrives and raises an
+alert within tens of milliseconds of receiving a frame when something moves in a zone
+you care about. The hard parts are keeping up with the stream without falling behind,
+deciding what to drop when the system is overloaded, and shutting down cleanly while
+threads are mid-frame. I built it in C++ to work on those problems directly and measure
+the key decisions.
 
 ## Architecture
 
@@ -101,7 +110,17 @@ reviewed and tested every pull request before merging it.
 
 ## What I'd do next
 
-TODO
+- **Smarter detection.** Motion detection reacts to camera shake and lighting changes.
+  Next steps are image stabilisation and a background model, or running a small
+  object detector only on frames where motion fires.
+- **Multiple cameras.** Decoding is the bottleneck at about 386 fps on one thread.
+  One decoder per camera feeding a shared worker pool would scale to several streams.
+- **Hardware decoding.** Use VideoToolbox (macOS) or NVDEC to take decoding off the
+  CPU, which is the step that currently limits throughput.
+- **Event history and auth.** Store events so the dashboard can show the past, and
+  add login so it can run beyond localhost.
+- **Connect the two projects.** Send LiveGuard's alerts to the CCTV Summariser so
+  each live alert gets a written incident report.
 
 ## Credits
 
