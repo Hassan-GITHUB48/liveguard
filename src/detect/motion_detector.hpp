@@ -48,6 +48,7 @@ class MotionDetector {
     int columns_ = 0;
     int rows_ = 0;
     std::vector<std::uint8_t> changed_;              // Per cell: 1 if it changed.
+    std::vector<std::uint8_t> column_counts_;        // Scratch space for find_changed_cells().
     std::vector<std::vector<std::size_t>> members_;  // Per zone: the cells inside its polygon.
 };
 

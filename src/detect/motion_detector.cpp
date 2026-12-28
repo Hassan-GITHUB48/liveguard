@@ -1,7 +1,6 @@
 #include "detect/motion_detector.hpp"
 
 #include <algorithm>
-#include <cstdlib>
 
 namespace liveguard {
 namespace {
@@ -43,6 +42,7 @@ void MotionDetector::resize(int width, int height) {
     columns_ = (width + kCellSize - 1) / kCellSize;
     rows_ = (height + kCellSize - 1) / kCellSize;
     changed_.assign(static_cast<std::size_t>(columns_) * static_cast<std::size_t>(rows_), 0);
+    column_counts_.assign(static_cast<std::size_t>(width), 0);
 
     members_.assign(zones_.size(), {});
     for (std::size_t cell = 0; cell < changed_.size(); ++cell) {
@@ -57,22 +57,33 @@ void MotionDetector::resize(int width, int height) {
 }
 
 void MotionDetector::find_changed_cells(const Frame& previous, const Frame& current) {
-    for (std::size_t cell = 0; cell < changed_.size(); ++cell) {
-        const int left = static_cast<int>(cell) % columns_ * kCellSize;
-        const int top = static_cast<int>(cell) / columns_ * kCellSize;
-        const int right = std::min(left + kCellSize, width_);
-        const int bottom = std::min(top + kCellSize, height_);
+    const auto width = static_cast<std::size_t>(width_);
+    const auto threshold = static_cast<std::uint8_t>(pixel_threshold_);
 
-        int changed_pixels = 0;
-        for (int y = top; y < bottom; ++y) {
-            const auto row = static_cast<std::size_t>(y) * static_cast<std::size_t>(width_);
-            for (int x = left; x < right; ++x) {
-                const std::size_t i = row + static_cast<std::size_t>(x);
-                const int difference = std::abs(current.luma[i] - previous.luma[i]);
-                changed_pixels += difference > pixel_threshold_ ? 1 : 0;
+    std::size_t cell = 0;
+    for (int top = 0; top < height_; top += kCellSize) {
+        // First count the changed pixels in each pixel column of this row of cells. Whole rows of
+        // bytes and no branches let the compiler handle many pixels per instruction.
+        std::ranges::fill(column_counts_, std::uint8_t{0});
+        for (int y = top; y < std::min(top + kCellSize, height_); ++y) {
+            const std::size_t row = static_cast<std::size_t>(y) * width;
+            const std::uint8_t* a = previous.luma.data() + row;
+            const std::uint8_t* b = current.luma.data() + row;
+            std::uint8_t* counts = column_counts_.data();
+            for (std::size_t x = 0; x < width; ++x) {
+                const auto difference =
+                    static_cast<std::uint8_t>(std::max(a[x], b[x]) - std::min(a[x], b[x]));
+                counts[x] = static_cast<std::uint8_t>(counts[x] + (difference > threshold ? 1 : 0));
             }
         }
-        changed_[cell] = changed_pixels >= kMinChangedPixels ? 1 : 0;
+        // Then add up the 8 columns of each cell.
+        for (std::size_t left = 0; left < width; left += kCellSize) {
+            int changed_pixels = 0;
+            for (std::size_t x = left; x < std::min(left + kCellSize, width); ++x) {
+                changed_pixels += column_counts_[x];
+            }
+            changed_[cell++] = changed_pixels >= kMinChangedPixels ? 1 : 0;
+        }
     }
 }
 

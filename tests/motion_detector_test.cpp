@@ -2,7 +2,11 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <array>
+#include <cstdlib>
 #include <memory>
+#include <random>
 
 namespace {
 
@@ -84,6 +88,35 @@ TEST(MotionDetector, IgnoresScatteredNoise) {
     }
     MotionDetector detector{DetectionConfig{}};
     EXPECT_TRUE(detector.detect(pair(Canvas(), noisy)).empty());
+}
+
+// Counts pixels one by one, straight from the definition of a changed cell: at least 16 changed
+// pixels. The detector counts many at once, so check that it agrees, also in cells cut short.
+TEST(MotionDetector, AgreesWithCountingPixelByPixel) {
+    constexpr int kWidth = 101;
+    constexpr int kHeight = 53;
+    std::minstd_rand random(1);
+    MotionDetector detector{DetectionConfig{}};
+    for (int round = 0; round < 50; ++round) {
+        // A changed pixel differs by more than the threshold of 25. About a quarter of them do.
+        Canvas current(kWidth, kHeight);
+        std::array<int, 13 * 7> changed{};  // Per cell.
+        for (int y = 0; y < kHeight; ++y) {
+            for (int x = 0; x < kWidth; ++x) {
+                const int value = static_cast<int>(random() % 69) + 66;  // The background is 100.
+                current.fill({.x = x, .y = y, .width = 1, .height = 1},
+                             static_cast<std::uint8_t>(value));
+                changed.at(static_cast<std::size_t>(y / 8 * 13 + x / 8)) +=
+                    std::abs(value - 100) > 25 ? 1 : 0;
+            }
+        }
+        const auto expected = std::ranges::count_if(changed, [](int n) { return n >= 16; });
+        ASSERT_GT(expected, 0);
+        ASSERT_LT(expected, 13 * 7);
+        const auto motions = detector.detect(pair(Canvas(kWidth, kHeight), current));
+        ASSERT_EQ(motions.size(), 1U);
+        EXPECT_DOUBLE_EQ(motions[0].magnitude, static_cast<double>(expected) / (13 * 7));
+    }
 }
 
 TEST(MotionDetector, KeepsZonesApart) {
