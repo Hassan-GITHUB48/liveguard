@@ -16,7 +16,7 @@ TODO
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     camera["RTSP camera"] -->|H.264| ingest["Ingest thread<br/>receive, decode, reconnect"]
     ingest -->|frame pairs| queue[["Bounded queue<br/>drop-oldest or block"]]
     queue --> workers["Worker threads<br/>motion per zone"]
