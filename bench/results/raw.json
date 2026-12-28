@@ -1,0 +1,653 @@
+{
+ "machine": {
+  "date": "2026-12-28",
+  "load average before": 2.9,
+  "FFmpeg": "9.1",
+  "CPU": "Apple M4 (4 performance + 6 efficiency cores, model Mac16,12)",
+  "memory": "16 GB",
+  "OS": "macOS 26.6.2",
+  "power": "mains",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.0.123.102), -O3"
+ },
+ "latency": {
+  "closed": [
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 25078.208,
+     "p50_us": 7924.791,
+     "p95_us": 17827.459,
+     "p99_us": 22562.667,
+     "samples": 500
+    },
+    "behind_camera_ms": 13.585125,
+    "cpu_percent_of_one_core": 22.276971200176636,
+    "decode_p50_us": 7059.291,
+    "dropped": 0,
+    "frames_without_timestamp": 0,
+    "lost_before_decoder": 0,
+    "queued": 598
+   },
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 24748.042,
+     "p50_us": 7914.167,
+     "p95_us": 18480.167,
+     "p99_us": 22822.583,
+     "samples": 500
+    },
+    "behind_camera_ms": 14.7615,
+    "cpu_percent_of_one_core": 22.181528496460967,
+    "decode_p50_us": 7006.333,
+    "dropped": 0,
+    "frames_without_timestamp": 0,
+    "lost_before_decoder": 0,
+    "queued": 588
+   },
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 25270.833,
+     "p50_us": 7995.542,
+     "p95_us": 18595.041,
+     "p99_us": 23551.417,
+     "samples": 499
+    },
+    "behind_camera_ms": 15.487084000000001,
+    "cpu_percent_of_one_core": 22.65021756960117,
+    "decode_p50_us": 7036.125,
+    "dropped": 0,
+    "frames_without_timestamp": 0,
+    "lost_before_decoder": 0,
+    "queued": 592
+   }
+  ],
+  "open": [
+   {
+    "alert_at_page": {
+     "max_us": 25382.042,
+     "p50_us": 7779.5,
+     "p95_us": 17887.084,
+     "p99_us": 22150.708,
+     "samples": 500
+    },
+    "alert_published": {
+     "max_us": 25307.792,
+     "p50_us": 7733.5,
+     "p95_us": 17840.75,
+     "p99_us": 22092.292,
+     "samples": 500
+    },
+    "behind_camera_ms": 8.699125,
+    "cpu_percent_of_one_core": 22.475260528880046,
+    "decode_p50_us": 6662.25,
+    "dropped": 0,
+    "frames_without_timestamp": 0,
+    "lost_before_decoder": 0,
+    "queued": 597
+   },
+   {
+    "alert_at_page": {
+     "max_us": 24303.875,
+     "p50_us": 8053.0,
+     "p95_us": 18188.833,
+     "p99_us": 23378.334,
+     "samples": 499
+    },
+    "alert_published": {
+     "max_us": 24242.708,
+     "p50_us": 8003.208,
+     "p95_us": 18085.666,
+     "p99_us": 23325.167,
+     "samples": 499
+    },
+    "behind_camera_ms": 4.68225,
+    "cpu_percent_of_one_core": 22.834927070719505,
+    "decode_p50_us": 7022.167,
+    "dropped": 0,
+    "frames_without_timestamp": 1,
+    "lost_before_decoder": 0,
+    "queued": 598
+   },
+   {
+    "alert_at_page": {
+     "max_us": 25576.458,
+     "p50_us": 7636.291,
+     "p95_us": 16131.5,
+     "p99_us": 22661.875,
+     "samples": 500
+    },
+    "alert_published": {
+     "max_us": 25517.791,
+     "p50_us": 7595.0,
+     "p95_us": 16089.416,
+     "p99_us": 22605.166,
+     "samples": 500
+    },
+    "behind_camera_ms": 10.232709000000002,
+    "cpu_percent_of_one_core": 22.016643713616812,
+    "decode_p50_us": 6991.416,
+    "dropped": 0,
+    "frames_without_timestamp": 1,
+    "lost_before_decoder": 0,
+    "queued": 598
+   }
+  ]
+ },
+ "overload": {
+  "drop-oldest": [
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 627206.542,
+     "p50_us": 421890.083,
+     "p95_us": 466072.917,
+     "p99_us": 600873.875,
+     "samples": 159
+    },
+    "behind_camera_ms": 5.274041,
+    "cpu_percent_of_one_core": 18.26178317976592,
+    "decode_p50_us": 5117.041,
+    "dropped": 122,
+    "frames_without_timestamp": 0,
+    "lost_before_decoder": 0,
+    "queued": 340
+   },
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 570183.625,
+     "p50_us": 433240.0,
+     "p95_us": 461294.042,
+     "p99_us": 554371.375,
+     "samples": 159
+    },
+    "behind_camera_ms": 2.806209,
+    "cpu_percent_of_one_core": 16.80005204682001,
+    "decode_p50_us": 4846.458,
+    "dropped": 124,
+    "frames_without_timestamp": 1,
+    "lost_before_decoder": 0,
+    "queued": 348
+   },
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 624628.291,
+     "p50_us": 428300.875,
+     "p95_us": 463379.458,
+     "p99_us": 598000.833,
+     "samples": 162
+    },
+    "behind_camera_ms": 13.502291,
+    "cpu_percent_of_one_core": 16.741808333714587,
+    "decode_p50_us": 4508.708,
+    "dropped": 122,
+    "frames_without_timestamp": 0,
+    "lost_before_decoder": 0,
+    "queued": 342
+   }
+  ],
+  "block": [
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 759896.542,
+     "p50_us": 690201.25,
+     "p95_us": 752053.667,
+     "p99_us": 757996.666,
+     "samples": 155
+    },
+    "behind_camera_ms": 4928.888083,
+    "cpu_percent_of_one_core": 11.073225879460804,
+    "decode_p50_us": 4894.333,
+    "dropped": 0,
+    "frames_without_timestamp": 0,
+    "lost_before_decoder": 0,
+    "queued": 222
+   },
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 769146.916,
+     "p50_us": 681148.208,
+     "p95_us": 760275.25,
+     "p99_us": 767000.667,
+     "samples": 152
+    },
+    "behind_camera_ms": 4667.890834,
+    "cpu_percent_of_one_core": 10.833305306685466,
+    "decode_p50_us": 4308.792,
+    "dropped": 0,
+    "frames_without_timestamp": 0,
+    "lost_before_decoder": 0,
+    "queued": 206
+   },
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 748879.583,
+     "p50_us": 695558.292,
+     "p95_us": 742080.417,
+     "p99_us": 748826.25,
+     "samples": 156
+    },
+    "behind_camera_ms": 4819.194791,
+    "cpu_percent_of_one_core": 11.360978338127078,
+    "decode_p50_us": 4255.75,
+    "dropped": 0,
+    "frames_without_timestamp": 0,
+    "lost_before_decoder": 0,
+    "queued": 217
+   }
+  ]
+ },
+ "throughput": {
+  "file-1": [
+   {
+    "fps": 399.5537049907746,
+    "processed": 999
+   },
+   {
+    "fps": 386.0946411107313,
+    "processed": 999
+   },
+   {
+    "fps": 385.5588526497981,
+    "processed": 999
+   }
+  ],
+  "stage-1": [
+   {
+    "fps": 5975.605082251325,
+    "work_us_per_frame": 166.779167
+   },
+   {
+    "fps": 5891.827033704473,
+    "work_us_per_frame": 169.20115933333332
+   },
+   {
+    "fps": 6161.4653144232925,
+    "work_us_per_frame": 161.78702433333333
+   }
+  ],
+  "file-2": [
+   {
+    "fps": 392.24674636919,
+    "processed": 999
+   },
+   {
+    "fps": 386.5719955383818,
+    "processed": 999
+   },
+   {
+    "fps": 386.34610703846516,
+    "processed": 999
+   }
+  ],
+  "stage-2": [
+   {
+    "fps": 11567.010165227337,
+    "work_us_per_frame": 172.332308
+   },
+   {
+    "fps": 11548.77588345816,
+    "work_us_per_frame": 172.59232533333335
+   },
+   {
+    "fps": 11696.50876874981,
+    "work_us_per_frame": 170.01557833333334
+   }
+  ],
+  "file-4": [
+   {
+    "fps": 389.66476304937447,
+    "processed": 999
+   },
+   {
+    "fps": 385.19723160345956,
+    "processed": 999
+   },
+   {
+    "fps": 385.9015871470182,
+    "processed": 999
+   }
+  ],
+  "stage-4": [
+   {
+    "fps": 20621.39720991671,
+    "work_us_per_frame": 191.119285
+   },
+   {
+    "fps": 20583.13150486561,
+    "work_us_per_frame": 191.42794266666667
+   },
+   {
+    "fps": 20665.871604661876,
+    "work_us_per_frame": 190.70507933333334
+   }
+  ],
+  "file-8": [
+   {
+    "fps": 386.49718500733314,
+    "processed": 999
+   },
+   {
+    "fps": 385.3215998599111,
+    "processed": 999
+   },
+   {
+    "fps": 384.9401818582342,
+    "processed": 999
+   }
+  ],
+  "stage-8": [
+   {
+    "fps": 30290.26922677868,
+    "work_us_per_frame": 262.03254733333335
+   },
+   {
+    "fps": 29949.89651861504,
+    "work_us_per_frame": 265.17104466666666
+   },
+   {
+    "fps": 29819.887877221583,
+    "work_us_per_frame": 266.3344313333333
+   }
+  ]
+ },
+ "queue": {
+  "1": [
+   {
+    "contended_percent": 0.0,
+    "fps": 5877.597089254051,
+    "lock_wait_us_per_frame": 0.0,
+    "work_us_per_frame": 169.61473999999998
+   },
+   {
+    "contended_percent": 0.0,
+    "fps": 5920.476654891536,
+    "lock_wait_us_per_frame": 0.0,
+    "work_us_per_frame": 168.33664166666665
+   },
+   {
+    "contended_percent": 0.0,
+    "fps": 5917.699592911583,
+    "lock_wait_us_per_frame": 0.0,
+    "work_us_per_frame": 168.464868
+   }
+  ],
+  "2": [
+   {
+    "contended_percent": 0.022509848058525603,
+    "fps": 11351.111830620253,
+    "lock_wait_us_per_frame": 0.0008610000000000001,
+    "work_us_per_frame": 175.584253
+   },
+   {
+    "contended_percent": 0.24555659494855003,
+    "fps": 11523.901532102707,
+    "lock_wait_us_per_frame": 0.010708,
+    "work_us_per_frame": 172.98418433333333
+   },
+   {
+    "contended_percent": 0.2174908424908425,
+    "fps": 11413.711862746311,
+    "lock_wait_us_per_frame": 0.011,
+    "work_us_per_frame": 174.61223566666666
+   }
+  ],
+  "4": [
+   {
+    "contended_percent": 3.2964359566962655,
+    "fps": 20619.306648596455,
+    "lock_wait_us_per_frame": 0.581514,
+    "work_us_per_frame": 191.27441399999998
+   },
+   {
+    "contended_percent": 5.940346936228629,
+    "fps": 20415.101344441944,
+    "lock_wait_us_per_frame": 1.106698,
+    "work_us_per_frame": 192.847136
+   },
+   {
+    "contended_percent": 2.1564634000239606,
+    "fps": 20677.581318775745,
+    "lock_wait_us_per_frame": 0.366,
+    "work_us_per_frame": 190.873747
+   }
+  ],
+  "8": [
+   {
+    "contended_percent": 1.4875418371141689,
+    "fps": 30222.653004724576,
+    "lock_wait_us_per_frame": 0.18448766666666666,
+    "work_us_per_frame": 262.69310333333334
+   },
+   {
+    "contended_percent": 1.9894894894894894,
+    "fps": 30615.941929150915,
+    "lock_wait_us_per_frame": 0.26841866666666664,
+    "work_us_per_frame": 259.177525
+   },
+   {
+    "contended_percent": 1.7269428106619948,
+    "fps": 30238.950606811068,
+    "lock_wait_us_per_frame": 0.22581966666666664,
+    "work_us_per_frame": 262.616573
+   }
+  ]
+ },
+ "optimisation": {
+  "detect-before": [
+   {
+    "max_us": 740.208,
+    "p50_us": 562.958,
+    "p95_us": 588.792,
+    "p99_us": 607.958,
+    "samples": 2000
+   },
+   {
+    "max_us": 658.541,
+    "p50_us": 540.0,
+    "p95_us": 567.583,
+    "p99_us": 576.375,
+    "samples": 2000
+   },
+   {
+    "max_us": 658.25,
+    "p50_us": 538.667,
+    "p95_us": 568.292,
+    "p99_us": 580.292,
+    "samples": 2000
+   }
+  ],
+  "stage-before": [
+   {
+    "fps": 6832.600157377557,
+    "work_us_per_frame": 583.0369076666667
+   },
+   {
+    "fps": 6810.853711089797,
+    "work_us_per_frame": 584.5338156666667
+   },
+   {
+    "fps": 6821.308907723791,
+    "work_us_per_frame": 583.596893
+   }
+  ],
+  "file-before": [
+   {
+    "fps": 384.70490574613706,
+    "processed": 999
+   },
+   {
+    "fps": 385.7419504120807,
+    "processed": 999
+   },
+   {
+    "fps": 386.4918020165761,
+    "processed": 999
+   }
+  ],
+  "stream-before": [
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 27062.292,
+     "p50_us": 8706.75,
+     "p95_us": 18007.583,
+     "p99_us": 23153.792,
+     "samples": 500
+    },
+    "behind_camera_ms": 4.80775,
+    "cpu_percent_of_one_core": 24.03362191182875,
+    "decode_p50_us": 6645.625,
+    "dropped": 0,
+    "lost_before_decoder": 0,
+    "queued": 598
+   },
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 26015.333,
+     "p50_us": 8657.125,
+     "p95_us": 19196.0,
+     "p99_us": 23740.125,
+     "samples": 499
+    },
+    "behind_camera_ms": 10.922875,
+    "cpu_percent_of_one_core": 24.291900223460466,
+    "decode_p50_us": 6668.875,
+    "dropped": 0,
+    "lost_before_decoder": 0,
+    "queued": 590
+   },
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 27144.5,
+     "p50_us": 8727.834,
+     "p95_us": 19796.042,
+     "p99_us": 24218.708,
+     "samples": 500
+    },
+    "behind_camera_ms": 11.983958000000001,
+    "cpu_percent_of_one_core": 24.537006155605603,
+    "decode_p50_us": 6589.0,
+    "dropped": 0,
+    "lost_before_decoder": 0,
+    "queued": 592
+   }
+  ],
+  "detect-after": [
+   {
+    "max_us": 281.834,
+    "p50_us": 156.083,
+    "p95_us": 164.167,
+    "p99_us": 168.833,
+    "samples": 2000
+   },
+   {
+    "max_us": 290.416,
+    "p50_us": 161.625,
+    "p95_us": 166.666,
+    "p99_us": 172.458,
+    "samples": 2000
+   },
+   {
+    "max_us": 308.625,
+    "p50_us": 161.208,
+    "p95_us": 166.542,
+    "p99_us": 169.416,
+    "samples": 2000
+   }
+  ],
+  "stage-after": [
+   {
+    "fps": 20770.23523378378,
+    "work_us_per_frame": 189.81464733333334
+   },
+   {
+    "fps": 20502.99547738775,
+    "work_us_per_frame": 192.24573099999998
+   },
+   {
+    "fps": 20668.962547467825,
+    "work_us_per_frame": 190.91252733333334
+   }
+  ],
+  "file-after": [
+   {
+    "fps": 387.7677391213887,
+    "processed": 999
+   },
+   {
+    "fps": 388.5516376923737,
+    "processed": 999
+   },
+   {
+    "fps": 389.83783058820205,
+    "processed": 999
+   }
+  ],
+  "stream-after": [
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 25526.541,
+     "p50_us": 7596.833,
+     "p95_us": 18694.292,
+     "p99_us": 22819.458,
+     "samples": 500
+    },
+    "behind_camera_ms": 11.000583,
+    "cpu_percent_of_one_core": 21.887687314218272,
+    "decode_p50_us": 6861.416,
+    "dropped": 0,
+    "lost_before_decoder": 0,
+    "queued": 592
+   },
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 25073.791,
+     "p50_us": 7776.458,
+     "p95_us": 17733.0,
+     "p99_us": 21715.708,
+     "samples": 500
+    },
+    "behind_camera_ms": 18.409333,
+    "cpu_percent_of_one_core": 21.841900256178718,
+    "decode_p50_us": 7016.667,
+    "dropped": 0,
+    "lost_before_decoder": 0,
+    "queued": 595
+   },
+   {
+    "alert_at_page": null,
+    "alert_published": {
+     "max_us": 22955.5,
+     "p50_us": 7915.458,
+     "p95_us": 15907.875,
+     "p99_us": 21668.666,
+     "samples": 499
+    },
+    "behind_camera_ms": 2.755417,
+    "cpu_percent_of_one_core": 21.808627496111015,
+    "decode_p50_us": 7228.833,
+    "dropped": 0,
+    "lost_before_decoder": 0,
+    "queued": 593
+   }
+  ]
+ },
+ "commits": {
+  "latency": "5cc6c77",
+  "overload": "5cc6c77",
+  "throughput": "0b3cc77",
+  "queue": "0b3cc77",
+  "optimisation": "0b3cc77"
+ }
+}

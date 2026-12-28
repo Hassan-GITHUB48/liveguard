@@ -7,7 +7,7 @@
 A real-time CCTV stream analyser in modern C++. It connects to an RTSP stream, decodes it, detects
 motion on worker threads fed by a bounded queue, and pushes events and a preview to a web page over
 WebSocket.
-It reconnects when the stream drops. Work in progress: benchmarks come next.
+It reconnects when the stream drops.
 
 ## Build
 
@@ -122,6 +122,20 @@ Run `./build/debug/liveguard` with no arguments to list every option.
 
 Test clip: [person-bicycle-car-detection](https://github.com/intel-iot-devkit/sample-videos) by
 Intel IoT DevKit, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), re-encoded without audio.
+
+## Benchmarks
+
+Results, with the machine and the method: [bench/results/results.md](bench/results/results.md).
+
+To run them (needs Docker, `ffmpeg` and Python 3; about 5 minutes on an idle machine):
+
+```sh
+cmake --preset release && cmake --build --preset release
+bench/run.py                  # Everything, or name some: latency overload throughput queue
+```
+
+`bench/run.py --before OLD_BINARY` also compares with a `liveguard_bench` built from an earlier
+commit. The published comparison used commit 0758fa6, the last one before the optimisation.
 
 ## Format
 

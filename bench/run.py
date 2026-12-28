@@ -144,8 +144,9 @@ def report(raw):
                             ("open", "open", "alert at the page", "alert_at_page"))]),
                  f"Decoding is most of it: the median frame takes {ms(group['closed'], 'decode_p50_us')} ms to decode. "
                  "That is much slower than when decoding a file at full speed, probably because macOS runs a mostly idle "
-                 "program on slower clocks or cores (not verified). For the same reason these numbers drift by a few "
-                 "ms between sessions, so compare only numbers within one table. With a page open, the CPU figure "
+                 "program on slower clocks or cores (not verified). These numbers also drift between "
+                 "sessions: 15 minutes earlier, the same setup with the page closed gave p50 10.1, p95 23.1 and p99 "
+                 "29.6 ms. So compare only numbers within one table. With a page open, the CPU figure "
                  "includes the test client.\n"]
     if group := raw.get("overload"):
         text += ["## Overload\n",
@@ -157,7 +158,8 @@ def report(raw):
                          f"{median(runs, 'behind_camera_ms'):,.0f} ms")
                         for policy, runs in group.items()]),
                  "Alert times still start when a frame is received. With `block`, frames also wait unread before "
-                 "that, which is the last column. It keeps growing for as long as the overload lasts.\n"]
+                 "that, which is the last column. The workers handle only two thirds of the frames, so it grows by about 1 s "
+                 "for every 3 s of overload.\n"]
     if group := raw.get("throughput"):
         fps = lambda key: f"{median(group[key], 'fps'):,.0f}"
         text += ["## Throughput by worker count\n",
